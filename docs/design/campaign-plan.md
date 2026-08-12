@@ -890,3 +890,64 @@ makes it a genuinely different function, pinned in **both** directions — faili
 passes, and passing while the band fails — which the old identity made impossible.
 
 `npm run verify` green; all three gates **delta 0.00000**; no golden and no baseline regenerated.
+
+---
+
+## W24: the first legible tradeoff, and it points the wrong way
+
+Universities are now **somewhere** — sited as a *relationship* (`university-site {kindId}`), not a
+coordinate. `assertNoWorldPositions` passes unchanged and no function anywhere takes or returns a
+distance, so §7a's *"counts and relationships"* holds exactly.
+
+**Same seed, same content, same 6,000 land units, one scalar changed:**
+
+| | population | K | students | nodes known | library depth | books |
+|---|--:|--:|--:|--:|--:|--:|
+| `river-delta` | 818 | 59,564 | 128 | 51 | 22 | 85 |
+| `highland-waste` | 1,002 | 39,221 | 8 | 51 | 19 | 31 |
+
+Histories separate at world tick **157**.
+
+**This is the shape the campaign has been trying to produce all night**, and it arrived from a
+workstream that was not chasing it. Two sinks, one pool, different visible capabilities — which is
+precisely the criterion the external review set for a drain that is worth having. The mechanism is
+that the good site is authored **anti-correlated**: `capacityPerLandUnit` rewards the delta and
+`libraryUpkeepMultiplier` punishes it. W24's own sentence for why is the general rule and belongs in
+the design language: ***"without an opposing term siting is a ranking, not a decision."***
+
+### Two results the author has to rule on
+
+1. **Population moves the *wrong* way — −18.4% on the better ground.** Seats raise carrying capacity
+   *and* pull the populace into studenthood, and students do not farm. So the richest ground
+   currently **shrinks** a universe over fifty years. That is a real tradeoff arriving from a
+   direction nobody authored, and it may be exactly right — a scholarly civilization that
+   out-researches and under-breeds is a coherent thing to be — but it was not chosen.
+2. **`nodesKnown` cannot diverge**: both arms end at 51, the ruleset ceiling. Knowledge separates on
+   **library depth** (+15.8%) instead — W7's own channel, won by the delta *despite* paying double
+   upkeep.
+
+### And it sharpens the question nobody asked
+
+W24's third open question is the campaign's central problem stated from inside the code:
+
+> "§4.2 gives `fundUniversity` one parameter and §4.1 fixes the observation block at four slots, so
+> founding uses a documented default. **Until §4.4's channel exists, siting is a *scenario* decision,
+> not a *play* decision** — which caps how much of the strategic value is reachable."
+
+So the project now has a mechanism that demonstrably changes outcomes, and **the player cannot touch
+it.** That is the leverage gap in one sentence, and it is a smaller, more tractable version of the
+same hole the effect pipeline leaves.
+
+### Discipline worth copying
+
+`territoryExtent` preservation was **proved, not asserted** — `heldTerritoryExtent` deep-equals
+`territoryExtent` field for field over shipped content, and siting every university through every
+kind moves neither, so a site provably consumes no land. The migration **refuses to synthesize
+territory rows**, because frozen literals could only describe the shipped content and a revision-4
+save written against another content set meant *its* endowment. And a universe holding no ground
+carries rows saying `landUnits: 0` rather than no rows — the distinction colonization will need.
+
+One baseline figure moved at 3.02 SE against a 3.00 tolerance, and the cause was traced rather than
+waved at: five new entities on tick one shift every later handle, and handles are what
+`deriveActorStream` keys on. **No golden was regenerated** — `git diff` over the golden directory is
+empty.
