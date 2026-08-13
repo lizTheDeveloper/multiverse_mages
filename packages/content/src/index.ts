@@ -100,6 +100,9 @@ export { assetIdOf, mergeSelections, selectionCoverage } from './audio-selection
 
 export { runAudioValidation } from './audio-cli.js';
 
+export type { AssetClass, Candidate, Direction, ReviewCoverage, SpriteRef } from './art-selection.js';
+export { DIRECTIONS, groupSprites, orderedSprites, parseSpritePath, reviewCoverage } from './art-selection.js';
+
 export {
   GOD_ACTION_ID_MAX,
   REQUIRED_GOD_CONSTANTS,

@@ -116,7 +116,8 @@ other consistency problem — by pinning the inputs:
 
 **Human review is mandatory and non-negotiable.** Generated art is a first draft. The gate is a
 person looking at a contact sheet of every asset in a class side by side — style drift is invisible
-asset-by-asset and obvious in a grid.
+asset-by-asset and obvious in a grid. `tools/review/` is that gate, sibling to `tools/audition/`;
+`docs/design/art-pilot-w1.md` records the first run through it and what it found.
 
 ## 5. Budget and scheduling
 

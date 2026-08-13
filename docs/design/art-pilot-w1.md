@@ -123,7 +123,34 @@ recommendation is that no asset class should ever be reviewed except as a full s
 On throughput: eight candidates of one class produced roughly six things a reviewer must decide.
 That ratio, not the generation count, is what scales to the full v1 set.
 
-## 5. What a person has to decide before round two
+## 5. The review tool
+
+`tools/review/` is the gate §4 calls mandatory, built as a sibling to `tools/audition/` and
+deliberately a different shape. Takes are auditioned one at a time because two cannot be heard at
+once; sprites are shown **all at once**, because this pilot is the evidence that a candidate
+reviewed alone passes and the same candidate reviewed beside seven others does not.
+
+It takes a folder of candidates, groups them into classes, and shows every candidate of a class as
+one row of eight rotations, south first. Keyboard: `1`–`9` choose, up/down move, `x` un-choose,
+`n`/`p` change class. It exports `art-selections.json` — one chosen candidate per class, since the
+reviewer's unit of work is a class, not a sprite.
+
+Three decisions in it are worth stating, because each came from the pilot:
+
+- **A partial candidate is shown as partial, never filtered out.** PixelLab documents rate-limited
+  calls landing five of eight directions. A reviewer who approves one without being told has
+  approved an asset the client cannot draw from every angle, so missing rotations render as marked
+  gaps and the row names them.
+- **Gaps hold their column.** A row that closed up around a missing sprite would put one candidate's
+  east view under its neighbour's north — destroying exactly the comparison the grid exists to make.
+- **The page is dark and scales nearest-neighbour.** Sprites are reviewed against the ground they
+  will be drawn on, and a smoothed sprite is a blurred version of the asset rather than the asset.
+
+Grouping logic lives in `packages/content/src/art-selection.ts` with a unit suite, following the
+audition tool's precedent: the code that runs in the page is the code the test suite exercises, not
+a second copy of it.
+
+## 6. What a person has to decide before round two
 
 The pilot deliberately stops here. These are for the owner, not for the generator:
 
@@ -136,7 +163,7 @@ The pilot deliberately stops here. These are for the owner, not for the generato
 4. **Props as overlays or as authored sprites**, per the grimoire result.
 5. **A declared canvas box** for character sprites, and the correction to §2's "64×64."
 
-## 6. Cross-reference: the hue allocation is a contract
+## 7. Cross-reference: the hue allocation is a contract
 
 Raised by the UI prototyping work (the findings doc consolidated on its branch; not yet on this
 one) and recorded here because it constrains generation rather than the client: the proposal is that **cyan denotes the god
@@ -148,7 +175,7 @@ another" is the same kind of claim, and forced palettes are how either is enforc
 
 Not settled here — flagged so that forced-palette work does not quietly allocate cyan first.
 
-## 7. Status against the plan
+## 8. Status against the plan
 
 This satisfies §5's "≤ 0.10.0: style bible pilot only." It does **not** produce a style bible: §4
 requires the reference image to be "generated first, reviewed by a human, then frozen," and the

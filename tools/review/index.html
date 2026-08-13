@@ -1,0 +1,291 @@
+<!--
+  Multiverse Mages — the art review harness.
+  Copyright (C) 2026 Ann Kelner
+
+  This program is free software: you can redistribute it and/or modify it under
+  the terms of the GNU Affero General Public License as published by the Free
+  Software Foundation, either version 3 of the License, or (at your option) any
+  later version. See the LICENSE file at the repository root, or
+  <https://www.gnu.org/licenses/>.
+
+  SPDX-License-Identifier: AGPL-3.0-or-later
+
+  The review gate art-plan.md §4 calls mandatory and non-negotiable. Sibling to
+  tools/audition/, and deliberately a different shape: takes are auditioned one
+  at a time because two cannot be heard at once, but sprites must be seen side
+  by side, because §4 is explicit that "style drift is invisible asset-by-asset
+  and obvious in a grid." The first style-bible pilot proved the point — eight
+  individually competent candidates, and the fact that none of them was a dwarf
+  was only visible with all eight in one view. So this page shows the whole
+  class at once and never shows a candidate alone.
+
+  Self-contained, offline, no external requests (this repo ships no CDN
+  dependencies). Imports the tested grouping module directly from
+  packages/content/dist/, so the code that runs here is the code the vitest
+  suite exercises in packages/content/test/unit/art-selection.test.ts.
+
+  dist/ is gitignored and built — run `npm run typecheck` (or `npm run build`
+  in packages/content) before opening this page, or it will load blank with a
+  module-not-found error in the console.
+
+  This page must be served over HTTP from the repository root, not opened as a
+  `file://` URL: it imports a module from outside its own directory
+  (`../../packages/content/dist/art-selection.js`), and browsers block ES
+  module loading across origins under CORS, which a bare `file://` open always
+  triggers. From the repository root:
+
+    npx --yes http-server . -p 8099
+
+  then open http://localhost:8099/tools/review/.
+-->
+<meta charset="utf-8">
+<title>Multiverse Mages — art review</title>
+<style>
+  :root {
+    /* art-plan §2's ground: ink, vellum, lamplight. The page is dark because
+       the sprites are reviewed against the background they will be drawn on,
+       and a white page flatters a dark sprite that will look muddy in game. */
+    --ink: #18141a;
+    --panel: #221d24;
+    --vellum: #e2dacd;
+    --dim: #8d8494;
+    --chosen: #6fd3c0;
+    --gap: #c76a6a;
+  }
+  body {
+    font: 15px/1.5 system-ui, sans-serif;
+    background: var(--ink);
+    color: var(--vellum);
+    margin: 0;
+    padding: 1.5rem;
+  }
+  h1 { font-size: 1.2rem; margin: 0 0 0.5rem; }
+  p { margin: 0.4rem 0; }
+  code, kbd { font-family: ui-monospace, monospace; }
+  kbd {
+    border: 1px solid var(--dim); border-radius: 3px;
+    padding: 0 4px; font-size: 0.85em;
+  }
+  a { color: var(--chosen); }
+  #coverage { color: var(--dim); }
+  #classname { font-size: 1.05rem; font-weight: 600; margin: 1rem 0 0.25rem; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 11rem repeat(8, 1fr);
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    background: var(--panel);
+    margin-bottom: 0.35rem;
+  }
+  .row:hover { border-color: var(--dim); }
+  .row.chosen { border-color: var(--chosen); }
+  .row.focused { outline: 2px dashed var(--dim); outline-offset: 2px; }
+  .label { font-weight: 600; font-size: 0.9rem; }
+  .label .note { display: block; font-weight: 400; color: var(--dim); font-size: 0.8rem; }
+  .label .mark { color: var(--chosen); }
+  .label .gaps { color: var(--gap); }
+  .cell {
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 0;
+  }
+  .cell img {
+    max-width: 100%; max-height: 100%;
+    /* Nearest-neighbour: smoothing a 92px sprite scaled up is reviewing a
+       blurred version of the asset rather than the asset. */
+    image-rendering: pixelated;
+  }
+  .cell.empty { border: 1px dashed var(--gap); border-radius: 3px; opacity: 0.5; }
+  #head { display: grid; grid-template-columns: 11rem repeat(8, 1fr); gap: 0.25rem; padding: 0 0.5rem; }
+  #head span { font-size: 0.7rem; color: var(--dim); text-align: center; }
+  button { font: inherit; padding: 0.3rem 0.7rem; margin-top: 0.75rem; }
+</style>
+
+<h1>Art review</h1>
+<p>
+  Pick a folder of candidates (<code>assets/candidates/</code>). Every candidate in a class is
+  shown at once — <a href="../../docs/design/art-plan.md">art-plan</a> §4: drift is invisible
+  asset-by-asset and obvious in a grid.
+</p>
+<input type="file" id="picker" webkitdirectory directory multiple>
+
+<p id="coverage">No folder loaded.</p>
+<div id="classname"></div>
+<div id="head"></div>
+<div id="grid"></div>
+<p>
+  <kbd>1</kbd>–<kbd>9</kbd> choose candidate · <kbd>↑</kbd>/<kbd>↓</kbd> move ·
+  <kbd>Enter</kbd> choose focused · <kbd>x</kbd> un-choose ·
+  <kbd>n</kbd>/<kbd>p</kbd> next/previous class
+</p>
+<button id="export" disabled>Download art-selections.json</button>
+
+<script type="module">
+  import {
+    DIRECTIONS, groupSprites, orderedSprites, parseSpritePath, reviewCoverage,
+  } from '../../packages/content/dist/art-selection.js';
+
+  let classes = [];
+  let index = 0;
+  let focused = 0;
+  let selections = {};
+  let urls = [];
+
+  document.getElementById('picker').addEventListener('change', (event) => {
+    // Revoke the previous batch's object URLs before replacing them. A class
+    // is 8 candidates x 8 rotations, and the plan calls for generating far
+    // wider than that, so an unrevoked URL per sprite leaks for the tab's life.
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+
+    const refs = [];
+    for (const file of event.target.files) {
+      const path = file.webkitRelativePath || file.name;
+      // parseSpritePath rejects manifests, the index, the generated contact
+      // sheet and filesystem noise — a directory picker hands over all of it.
+      const probe = parseSpritePath(path);
+      if (!probe) continue;
+      const url = URL.createObjectURL(file);
+      urls.push(url);
+      refs.push({ ...probe, href: url });
+    }
+
+    classes = groupSprites(refs);
+    index = 0;
+    focused = 0;
+    document.getElementById('export').disabled = classes.length === 0;
+    render();
+  });
+
+  function render() {
+    const head = document.getElementById('head');
+    const grid = document.getElementById('grid');
+    const assetClass = classes[index];
+
+    if (!assetClass) {
+      document.getElementById('classname').textContent =
+        classes.length === 0 ? 'Nothing loaded.' : '';
+      head.replaceChildren();
+      grid.replaceChildren();
+      return;
+    }
+
+    document.getElementById('classname').textContent =
+      `${assetClass.id}  (class ${index + 1} of ${classes.length}, ` +
+      `${assetClass.candidates.length} candidates)`;
+
+    head.replaceChildren();
+    head.append(document.createElement('span'));
+    for (const direction of DIRECTIONS) {
+      const cell = document.createElement('span');
+      cell.textContent = direction;
+      head.append(cell);
+    }
+
+    grid.replaceChildren();
+    assetClass.candidates.forEach((candidate, i) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      if (selections[assetClass.id] === candidate.id) row.classList.add('chosen');
+      if (focused === i) row.classList.add('focused');
+      row.addEventListener('click', () => { focused = i; choose(); });
+
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = `${i + 1}. ${candidate.id}`;
+      if (selections[assetClass.id] === candidate.id) {
+        const mark = document.createElement('span');
+        mark.className = 'note mark';
+        mark.textContent = 'chosen';
+        label.append(mark);
+      }
+      // A partial candidate is shown as partial rather than filtered out:
+      // approving one unknowingly means approving an asset the client cannot
+      // draw from every angle.
+      if (candidate.missing.length > 0) {
+        const gaps = document.createElement('span');
+        gaps.className = 'note gaps';
+        gaps.textContent = `missing ${candidate.missing.length}: ${candidate.missing.join(', ')}`;
+        label.append(gaps);
+      }
+      row.append(label);
+
+      orderedSprites(candidate).forEach((href, d) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (href === null) {
+          cell.classList.add('empty');
+        } else {
+          const img = document.createElement('img');
+          img.src = href;
+          img.alt = `${candidate.id} ${DIRECTIONS[d]}`;
+          cell.append(img);
+        }
+        row.append(cell);
+      });
+
+      grid.append(row);
+    });
+
+    const { total, chosen } = reviewCoverage(classes, selections);
+    document.getElementById('coverage').textContent =
+      `${chosen} of ${total} classes decided — ${total - chosen} to go.`;
+  }
+
+  function choose() {
+    const assetClass = classes[index];
+    const candidate = assetClass?.candidates[focused];
+    if (!candidate) return;
+    selections = { ...selections, [assetClass.id]: candidate.id };
+    render();
+  }
+
+  function moveClass(delta) {
+    index = Math.min(Math.max(index + delta, 0), classes.length - 1);
+    focused = 0;
+    render();
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.target instanceof HTMLInputElement) return;
+    const count = classes[index]?.candidates.length ?? 0;
+    if (event.key >= '1' && event.key <= '9') {
+      const i = Number(event.key) - 1;
+      if (i < count) { focused = i; choose(); }
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focused = Math.min(focused + 1, Math.max(count - 1, 0));
+      render();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focused = Math.max(focused - 1, 0);
+      render();
+    } else if (event.key === 'Enter') {
+      choose();
+    } else if (event.key === 'x') {
+      const assetClass = classes[index];
+      if (assetClass) {
+        const { [assetClass.id]: _removed, ...rest } = selections;
+        selections = rest;
+        render();
+      }
+    } else if (event.key === 'n') {
+      moveClass(1);
+    } else if (event.key === 'p') {
+      moveClass(-1);
+    }
+  });
+
+  document.getElementById('export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(selections, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'art-selections.json';
+    link.click();
+  });
+</script>
