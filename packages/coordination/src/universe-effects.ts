@@ -119,7 +119,12 @@
 import type { ContentId, ContentRegistry, FormRecord } from '@mm/content';
 import type { Fixed, SimState } from '@mm/sim-core';
 import { TIME_MODE } from '@mm/sim-core';
-import type { CellResolver, ConsumptionRecorder, EffectSourceInstance } from '@mm/rules-magic';
+import type {
+  CellResolver,
+  ConsumptionRecorder,
+  EffectSourceInstance,
+  SustainEvaluator,
+} from '@mm/rules-magic';
 import { gatherEffects } from '@mm/rules-magic';
 import type { MaterialAmounts, MaterialKind } from '@mm/rules-world';
 import { MATERIAL_KINDS, formRoutesToMaterials, routeYieldByForm, zeroAmounts } from '@mm/rules-world';
@@ -294,6 +299,14 @@ export interface UniverseEconomyDeps {
   readonly index: UniverseEffectIndex;
   readonly cells: CellResolver;
   readonly ruleset: Ruleset;
+  /**
+   * How to read a node's standing condition, from `sustain.ts`'s settlement.
+   *
+   * Optional so that a caller whose content declares no sustain condition need
+   * not build one; `gatherEffects` throws rather than defaulting the moment a
+   * node that declares one is reached without it.
+   */
+  readonly sustain?: SustainEvaluator;
 }
 
 const cached = new WeakMap<SimState, UniverseEconomyBonuses>();
@@ -332,6 +345,12 @@ export function universeEconomyBonuses(
     ruleset: deps.ruleset,
     mode: TIME_MODE.world,
     cellOf: (nodeId) => deps.cells.cellOf(nodeId),
+    // Spread rather than assigned, because `exactOptionalPropertyTypes` draws a
+    // distinction here that is worth keeping: "no evaluator was supplied" and
+    // "an evaluator was supplied whose value is undefined" would otherwise be
+    // the same object, and the first is a caller with no sustained content
+    // while the second is a wiring defect.
+    ...(deps.sustain === undefined ? {} : { sustain: deps.sustain }),
   });
 
   const resourceYield: Record<MaterialKind, Fixed[]> = { food: [], stone: [], vellum: [] };

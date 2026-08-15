@@ -3,7 +3,7 @@
     "generatedBy": "scripts/build-design-dashboard.mjs",
     "command": "npm run ui:dashboard",
     "pinnedBy": "packages/content/test/unit/design-dashboard-payload.test.ts",
-    "contentRevision": "d4e3047657b4fa8a1a74e1d52f9f5c86",
+    "contentRevision": "6f1af5c7cdcb9d7a27b772ad64ce52f2",
     "contentCounts": {
       "techniques": 5,
       "forms": 14,
@@ -2544,7 +2544,7 @@
     ],
     "ok": false,
     "findingCount": 130,
-    "examinedSymbolCount": 855,
+    "examinedSymbolCount": 862,
     "examinedPackages": [
       "content",
       "coordination",
@@ -2556,7 +2556,7 @@
       "sim-core",
       "state"
     ],
-    "productionFileCount": 309,
+    "productionFileCount": 311,
     "orphanPackages": [],
     "unreached": [
       {
@@ -2627,7 +2627,7 @@
       },
       {
         "file": "packages/coordination/src/universe-effects.ts",
-        "line": 365,
+        "line": 384,
         "name": "summedYield",
         "kind": "function"
       },
@@ -3197,7 +3197,7 @@
       },
       {
         "file": "packages/state/src/migrations.ts",
-        "line": 496,
+        "line": 526,
         "name": "loadWorldSnapshot",
         "kind": "function"
       },
@@ -3316,7 +3316,7 @@
       },
       {
         "file": "packages/state/src/migrations.ts",
-        "line": 450,
+        "line": 480,
         "name": "migrateWorldEnvelope",
         "via": [
           "loadWorldSnapshot"
@@ -3388,7 +3388,7 @@
     "structuralExclusions": [
       {
         "id": "fields-match",
-        "count": 23,
+        "count": 24,
         "reason": "A `KeysMatch<Record, typeof COMPONENT>` assertion. Its consumer is `tsc`: it fails the build if a component spec and its record interface disagree about a field, and it does nothing at run time. One with a caller would be the surprise."
       },
       {

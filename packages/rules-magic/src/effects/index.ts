@@ -45,6 +45,14 @@ export { gatherEffects } from './gather.js';
 
 export { appliesInMode, primitiveAppliesInMode } from './scale.js';
 
+export type {
+  RosterHolder,
+  SustainEvaluator,
+  SustainRoster,
+  SustainState,
+} from './sustain.js';
+export { conditionMet, sustainRoster } from './sustain.js';
+
 export type { EffectStackContext } from './stack.js';
 export { stackContributions } from './stack.js';
 

@@ -39,6 +39,7 @@ import {
   GOAL_COMMITMENT,
   GOD_STATE,
   GRANT_BUDGET,
+  SUSTAINED_WORKING,
   GRIMOIRE,
   HOLDER_KIND,
   KNOWLEDGE_INSTANCE,
@@ -261,6 +262,17 @@ export function populatedWorld(): PopulatedWorld {
     cap: 12,
     grantsUsed: 1,
     seededNodes: 3,
+  });
+
+  // A working that has held since tick 12 and has not gone out. Every field
+  // distinct and none of them the null value, so a round-trip that dropped one
+  // is visible — and `extinguishedTick: 0` would be indistinguishable from a
+  // dropped column, which is exactly the reading `sustained-working` gives it.
+  const sustained = state.entities.create();
+  attachRecord(state, SUSTAINED_WORKING, sustained, {
+    nodeId: 9,
+    litTick: 12,
+    extinguishedTick: 41,
   });
 
   assertEveryWorldComponentPopulated(state);

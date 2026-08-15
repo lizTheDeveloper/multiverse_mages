@@ -173,6 +173,7 @@ describe('the world schema is stable in the way the snapshot format needs', () =
       // Appended by the founding-grant budget, as world-schema revision 6, and
       // after `material-stock` for exactly the reason above.
       'grant-budget',
+      'sustained-working',
     ]);
   });
 

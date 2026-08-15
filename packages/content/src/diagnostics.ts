@@ -48,6 +48,7 @@ export type ContentDiagnosticCode =
   | 'inverted-tier'
   | 'edict-conflict'
   | 'content-invariant'
+  | 'sustain-invariant'
   | 'hook-set'
   | 'hook-kind'
   | 'hook-params'

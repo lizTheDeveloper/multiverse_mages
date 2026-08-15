@@ -92,6 +92,23 @@ state would have no mechanism preventing mid-raid rule changes at all.
 | `grantBudget` | singleton, below | the founding-grant allowance and its ledger. **Absent means unbounded** |
 | `ascended` | `bool` | terminal flag |
 
+**`sustainedWorking` — one row per node whose §2.3 `sustain` condition has ever held.** The seventh
+world-schema revision, and a deviation from this section as originally drawn in the same sense the
+six before it are. Two fields beyond the node, and neither is derivable from any tick:
+
+| Field | Type | Notes |
+|---|---|---|
+| `nodeId` | `uint16` | |
+| `litTick` | `int32` | the world tick the condition was first satisfied. **Without it an `extinguish` working goes out on the tick it is discovered** — one mage researches it, the roster needed is three, and the working is gone before the university finishes writing it down. That failure is silent and looks exactly like the rule functioning |
+| `extinguishedTick` | `int32` | the world tick it lapsed for good, `0` while it may still run |
+
+**An absent row means the working has never held**, which is what every pre-revision-7 save
+describes — a build with no `sustain` conditions in its content had no working that ever held one
+open — and what every hand-built test world means by saying nothing. Revision 6 → 7 therefore
+appends an **empty** section, for `grant-budget`'s reason one revision on: a synthesised `litTick`
+would assert a fire that had been burning all along, and a synthesised `extinguishedTick` would put
+out, on restore, a fire the run never lit.
+
 **`godState` — one row beside the universe, not fifteen more universe fields.** Widening the
 universe row would have been the obvious move and is the expensive one: a snapshot section carries
 its field table inline, so an added field reshapes the universe section and every older save has to
@@ -492,6 +509,26 @@ serialized into snapshots.
   "effects": [
     { "primitive": "direct-damage", "magnitude": 512, "target": "single", "durationTicks": 0 }
   ],
+  "sustain": {                      // OPTIONAL. The effect record's modality, not a further effect:
+    "minHolders": 3,                //   how many usable holders the working needs standing at once.
+    "minHolderCells": 2,            //   OPTIONAL. How many distinct schools those holders come from,
+                                    //   where a holder's school is the cell she holds the most usable
+                                    //   instances in (ties: lowest node id, then lowest cell id).
+                                    //   vision.md §4b's "not by twelve of one school". Counting the
+                                    //   UNION of the holders' cells is the wrong measurement and was
+                                    //   rejected: three mages who each know five cells span fifteen
+                                    //   between them whatever their training, so the floor would be
+                                    //   met by every roster that could exist. May not exceed
+                                    //   `minHolders`, and may not appear on a roster of one.
+    "onLapse": "suspend"            //   "suspend" | "extinguish". `extinguish` is the only
+                                    //   irreversible outcome in the effect pipeline: the effects
+                                    //   never resume in this universe, however the roster later
+                                    //   reads. The node stays known, teachable and scribable, and
+                                    //   rediscovery does NOT apply — nothing was forgotten.
+  },                                // Every effect on a sustained node must be world-scale. A roster
+                                    // is a world-clock fact, and vision.md §13 leaves open whether a
+                                    // ritual binds at raid scale; content may not settle that by
+                                    // declaring an engagement-scale effect here.
   "knowledgeKind": "episteme",      // "episteme" | "metis". Authored, never derived: `metis` marks
                                     // knowledge that codification destroys, so a cell's deep end is
                                     // an authoring decision rather than a consequence of tier. The

@@ -920,6 +920,53 @@ export interface EverKnownRecord {
 
 export const EVER_KNOWN_FIELDS_MATCH: KeysMatch<EverKnownRecord, typeof EVER_KNOWN> = true;
 
+/**
+ * A sustained working's standing record — one row per node that has ever held.
+ *
+ * `contracts.md` §2.3's `sustain` block says what condition holds a node's
+ * effects open; nothing about that condition is state, because it is recomputed
+ * from the roster every world tick exactly as every other effect input is. What
+ * *is* state, and is not derivable from any tick, is the pair of facts a lapse
+ * needs in order to mean anything:
+ *
+ * - **that the working ever held at all.** Without it, a node researched on
+ *   Tuesday and not yet staffed is indistinguishable from one whose faculty
+ *   died on Monday, and an `extinguish` node would go out the instant it was
+ *   discovered — every time, for every universe, and it would look like the
+ *   rule working.
+ * - **that it has since gone out.** An extinguished working is the only
+ *   irreversible outcome in the effect pipeline. It cannot be recovered from
+ *   instances, because nothing was forgotten: the node stays known, teachable
+ *   and scribable, and rediscovery has nothing to rediscover.
+ *
+ * **An absent row means "this working has never held"**, which is what every
+ * save written before this component existed describes, and what every
+ * hand-built test world means by saying nothing. That is the same reading
+ * `grant-budget` gives its own absence and for the same reason: the alternative
+ * is synthesising a history the run did not have.
+ */
+export const SUSTAINED_WORKING = {
+  name: 'sustained-working',
+  fields: {
+    nodeId: 'u16',
+    litTick: 'i32',
+    extinguishedTick: 'i32',
+  },
+} as const satisfies ComponentSpec<ComponentFields>;
+
+export interface SustainedWorkingRecord {
+  nodeId: ContentId;
+  /** The world tick the condition was first satisfied. */
+  litTick: Tick;
+  /** The world tick it lapsed for good, or `0` while it may still run. */
+  extinguishedTick: Tick;
+}
+
+export const SUSTAINED_WORKING_FIELDS_MATCH: KeysMatch<
+  SustainedWorkingRecord,
+  typeof SUSTAINED_WORKING
+> = true;
+
 // ---------------------------------------------------------------------------
 // §1.6 Engagement-only entities.
 // ---------------------------------------------------------------------------
@@ -1065,6 +1112,11 @@ export const WORLD_COMPONENTS = [
   // after `material-stock` and so goes after it, however much both of them
   // read as if they belonged beside `UNIVERSE`.
   GRANT_BUDGET,
+  // And once more, one revision later still. `sustained-working` is per-node
+  // rather than universe state, so it does not even read as if it belonged
+  // beside `UNIVERSE` — but the rule is the rule and section order is this
+  // list's order.
+  SUSTAINED_WORKING,
 ] as const satisfies readonly ComponentSpec<ComponentFields>[];
 
 /** Engagement-scale components, in snapshot order. */

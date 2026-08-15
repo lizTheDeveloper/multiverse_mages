@@ -86,6 +86,7 @@ import {
   GOAL_COMMITMENT,
   GOD_STATE,
   GRANT_BUDGET,
+  SUSTAINED_WORKING,
   MATERIAL_STOCK,
   UNIVERSE,
   UPHEAVAL,
@@ -119,7 +120,7 @@ import {
  * **Append; never renumber.** A revision number is what a migration step is
  * keyed on, so reusing one silently applies the wrong repair to a save.
  */
-export const WORLD_SCHEMA_VERSION = 6;
+export const WORLD_SCHEMA_VERSION = 7;
 
 /**
  * The world-schema revision an envelope was written by.
@@ -137,6 +138,9 @@ export const WORLD_SCHEMA_VERSION = 6;
  */
 export function worldSchemaVersionOf(envelope: SnapshotEnvelope): number {
   const carried = new Set(envelope.components.map((component) => component.name));
+  // Revision 7's marker is `sustained-working`, checked before `grant-budget`
+  // for the same newest-marker-wins reason the comment below gives.
+  if (carried.has(SUSTAINED_WORKING.name)) return 7;
   // Revision 6's marker is `grant-budget`, and it is checked first because a
   // revision-6 envelope also carries `material-stock` — newest marker wins, or
   // every save written since the budget landed would be walked through a
@@ -430,6 +434,31 @@ export const addGrantBudget: WorldSchemaMigration = {
   },
 };
 
+/**
+ * Revision 6 → 7: append an empty `sustained-working` section.
+ *
+ * Empty, and the argument is `grant-budget`'s one revision on. An absent row
+ * means *"this working has never held"*, which is exactly true of every
+ * revision-6 save: the build that wrote it had no sustain conditions in its
+ * content, so no working in it had ever held one open.
+ *
+ * Synthesising rows would be the destructive choice again, and worse here than
+ * it was there. A synthesised `litTick` would assert that a working the run
+ * never sustained had been burning all along, and a synthesised
+ * `extinguishedTick` would put out, on restore, a fire the run never lit. The
+ * empty section says the one true thing.
+ */
+export const addSustainedWorking: WorldSchemaMigration = {
+  from: 6,
+  to: 7,
+  migrate(envelope) {
+    return {
+      ...envelope,
+      components: [...envelope.components, emptySection(SUSTAINED_WORKING)],
+    };
+  },
+};
+
 /** Every step this build knows, ascending by source revision. */
 export const WORLD_SCHEMA_MIGRATIONS: readonly WorldSchemaMigration[] = [
   addGoalCommitment,
@@ -437,6 +466,7 @@ export const WORLD_SCHEMA_MIGRATIONS: readonly WorldSchemaMigration[] = [
   addGodAgencyState,
   splitMaterialsByKind,
   addGrantBudget,
+  addSustainedWorking,
 ];
 
 /**

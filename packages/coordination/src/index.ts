@@ -132,3 +132,6 @@ export {
 
 export type { WorldSimulation, WorldStepDeps, WorldStepReport } from './world-step.js';
 export { defineWorldSimulation, worldSystem } from './world-step.js';
+
+export type { SustainDeps, SustainSettlement } from './sustain.js';
+export { NO_SUSTAINED_WORKINGS, settleSustainedWorkings } from './sustain.js';

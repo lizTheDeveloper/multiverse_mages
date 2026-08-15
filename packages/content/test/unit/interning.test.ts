@@ -377,7 +377,15 @@ describe('contentRevision', () => {
     // grant-budget move above, this one **does** change every run: applying
     // magic is a goal a mage will choose, so a tick's materials and a tick's
     // goal histogram both move from the first month.
-    expect(registry.contentRevision).toBe('d4e3047657b4fa8a1a74e1d52f9f5c86');
+    //
+    // d4e3047657b4fa8a1a74e1d52f9f5c86 -> 6f1af5c7cdcb9d7a27b772ad64ce52f2, when
+    // the effect record gained `sustain` and two nodes were authored to carry
+    // one — `rh-the-standing-timber` (extinguishable, one holder) and
+    // `mh-the-grown-beam` (three holders across two schools, suspending). Both
+    // cells sit outside the v1 rectangle, so the shipped reference gates cannot
+    // reach either and this move is a statement about the authored set rather
+    // than about any run the gates measure. See docs/design/effect-sustain.md.
+    expect(registry.contentRevision).toBe('6f1af5c7cdcb9d7a27b772ad64ce52f2');
   });
 
   it('is stable across loads of identical content', () => {

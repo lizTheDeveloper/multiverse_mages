@@ -141,6 +141,52 @@ export interface EffectRecord {
   readonly durationTicks: number;
 }
 
+/**
+ * What happens to a sustained node's effects when its condition stops holding.
+ *
+ * `suspend` — the effects stop contributing and resume if the condition is met
+ * again. The working is idle, not gone.
+ *
+ * `extinguish` — the effects stop contributing and **never resume in this
+ * universe**, however the condition later reads. The node stays known,
+ * teachable and scribable; rediscovery does not apply, because nothing was
+ * forgotten. This is the one irreversible outcome the effect pipeline has, and
+ * it is authored per node rather than inferred, because "a thing that can only
+ * be lost once" is a design claim about a particular working and not a
+ * consequence of any other field.
+ */
+export type SustainLapse = 'suspend' | 'extinguish';
+
+/**
+ * A node whose effects are held open by a standing roster (`contracts.md` §2.3).
+ *
+ * This is the effect record's **modality**, not a sixteenth verb: it says under
+ * what standing condition the node's authored effects apply at all, and what it
+ * costs to stop meeting it. `vision.md` §4b's *"the deepest magic is cast by
+ * more than one mage"* is `minHolders`; its *"ideally casters from mutually
+ * exclusive schools"* is `minHolderCells`.
+ *
+ * A holder counts only if the same four gates that let an instance contribute
+ * an effect are satisfied for it — held in a mind or a palace, at or above the
+ * mastery activation threshold, in a cell the ruleset permits. So the condition
+ * is stated in exactly the currency the pipeline already spends, and a mage who
+ * cannot use a node cannot hold a ritual open with it either.
+ */
+export interface SustainRecord {
+  /** Distinct usable holders required. `1` means "somebody, at all times". */
+  readonly minHolders: number;
+  /**
+   * Distinct cells those holders' usable knowledge must span, if authored.
+   *
+   * The reading of *school* is **cell**, matching how `vision.md` §4b speaks and
+   * how anti-requisites are authored. It is a floor on the composition of the
+   * roster, not on the roster's size: twelve mages who all know only one cell
+   * are twelve of one school.
+   */
+  readonly minHolderCells?: number;
+  readonly onLapse: SustainLapse;
+}
+
 export type TuningStatus = 'untuned' | 'tuned';
 
 /**
@@ -169,6 +215,14 @@ export interface NodeRecord {
   readonly scribeCost: Fp;
   readonly rediscoveryMultiplier: Fp;
   readonly effects: readonly EffectRecord[];
+  /**
+   * The standing condition holding this node's effects open, if it has one.
+   *
+   * Absent — which is every node shipped before this field existed — means the
+   * effects apply whenever any usable instance is held, which is the behaviour
+   * `gatherEffects` has always had.
+   */
+  readonly sustain?: SustainRecord;
   readonly knowledgeKind: KnowledgeKind;
   readonly tuningStatus: TuningStatus;
 }

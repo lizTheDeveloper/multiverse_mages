@@ -46,6 +46,7 @@ import {
   GRANT_BUDGET,
   MAGE,
   MATERIAL_STOCK,
+  SUSTAINED_WORKING,
   UNIVERSE,
   UPHEAVAL,
   WORLD_SCHEMA_VERSION,
@@ -53,6 +54,7 @@ import {
   addGoalCommitment,
   addGodAgencyState,
   addGrantBudget,
+  addSustainedWorking,
   attachRecord,
   collectRecords,
   componentOf,
@@ -133,30 +135,35 @@ function withLegacyMaterialsField(
 /** The world as a build that had never heard of goal commitments saw it. */
 function revisionOneEnvelope(): SnapshotEnvelope {
   return withLegacyMaterialsField(
-    envelopeWithout(GOAL_COMMITMENT.name, EFFORT_PROGRESS.name, MATERIAL_STOCK.name, ...GOD_SECTIONS, GRANT_BUDGET.name),
+    envelopeWithout(GOAL_COMMITMENT.name, EFFORT_PROGRESS.name, MATERIAL_STOCK.name, ...GOD_SECTIONS, GRANT_BUDGET.name, SUSTAINED_WORKING.name),
   );
 }
 
 /** The world as the build that added the goal commitment, and nothing after it, saw it. */
 function revisionTwoEnvelope(): SnapshotEnvelope {
   return withLegacyMaterialsField(
-    envelopeWithout(EFFORT_PROGRESS.name, MATERIAL_STOCK.name, ...GOD_SECTIONS, GRANT_BUDGET.name),
+    envelopeWithout(EFFORT_PROGRESS.name, MATERIAL_STOCK.name, ...GOD_SECTIONS, GRANT_BUDGET.name, SUSTAINED_WORKING.name),
   );
 }
 
 /** The world as the last build before the god had verbs saw it. */
 function revisionThreeEnvelope(): SnapshotEnvelope {
-  return withLegacyMaterialsField(envelopeWithout(MATERIAL_STOCK.name, ...GOD_SECTIONS, GRANT_BUDGET.name));
+  return withLegacyMaterialsField(envelopeWithout(MATERIAL_STOCK.name, ...GOD_SECTIONS, GRANT_BUDGET.name, SUSTAINED_WORKING.name));
 }
 
 /** The world as the last build before the economy differentiated into kinds saw it. */
 function revisionFourEnvelope(materialsValue: number = LEGACY_MATERIALS_VALUE): SnapshotEnvelope {
-  return withLegacyMaterialsField(envelopeWithout(MATERIAL_STOCK.name, GRANT_BUDGET.name), materialsValue);
+  return withLegacyMaterialsField(envelopeWithout(MATERIAL_STOCK.name, GRANT_BUDGET.name, SUSTAINED_WORKING.name), materialsValue);
 }
 
 /** The world as the last build whose founding grants were unlimited saw it. */
 function revisionFiveEnvelope(): SnapshotEnvelope {
-  return envelopeWithout(GRANT_BUDGET.name);
+  return envelopeWithout(GRANT_BUDGET.name, SUSTAINED_WORKING.name);
+}
+
+/** The world as the build that added the grant budget, and nothing after it, saw it. */
+function revisionSixEnvelope(): SnapshotEnvelope {
+  return envelopeWithout(SUSTAINED_WORKING.name);
 }
 
 describe('the world-schema revision is read off the snapshot itself', () => {
@@ -166,6 +173,7 @@ describe('the world-schema revision is read off the snapshot itself', () => {
     expect(worldSchemaVersionOf(revisionThreeEnvelope())).toBe(3);
     expect(worldSchemaVersionOf(revisionFourEnvelope())).toBe(4);
     expect(worldSchemaVersionOf(revisionFiveEnvelope())).toBe(5);
+    expect(worldSchemaVersionOf(revisionSixEnvelope())).toBe(6);
     expect(worldSchemaVersionOf(stateToEnvelope(populatedWorld().state))).toBe(
       WORLD_SCHEMA_VERSION,
     );
@@ -178,7 +186,7 @@ describe('the world-schema revision is read off the snapshot itself', () => {
     // hash in the project and fails the fixtures with a version error rather
     // than a behaviour diff.
     expect(SNAPSHOT_VERSION).toBe(1);
-    expect(WORLD_SCHEMA_VERSION).toBe(6);
+    expect(WORLD_SCHEMA_VERSION).toBe(7);
   });
 });
 
@@ -435,7 +443,7 @@ describe('migrating a revision-4 world snapshot forward (splitMaterialsByKind)',
     // -- unlike every `revisionNEnvelope` helper above -- does *not* add the
     // legacy `materials` field back, so its `universe` section is exactly what
     // the current schema declares: no such column at all.
-    const before = envelopeWithout(MATERIAL_STOCK.name);
+    const before = envelopeWithout(MATERIAL_STOCK.name, SUSTAINED_WORKING.name);
     expect(() => splitMaterialsByKind.migrate(before)).toThrow(/must carry a "materials" field/u);
 
     // And the message names what it *did* find, so a reader debugging a
@@ -517,6 +525,39 @@ describe('migrating a revision-5 world snapshot forward', () => {
   });
 });
 
+describe('migrating a revision-6 world snapshot forward', () => {
+  it('appends sustained-working as an empty section, in last position', () => {
+    const before = revisionSixEnvelope();
+    const after = addSustainedWorking.migrate(before);
+
+    const appended = after.components[after.components.length - 1];
+    expect(appended?.name).toBe(SUSTAINED_WORKING.name);
+    expect(appended?.slots.length).toBe(0);
+    expect(appended?.values.length).toBe(0);
+    expect(appended?.fields.map((field) => field.name)).toEqual(
+      Object.keys(SUSTAINED_WORKING.fields),
+    );
+  });
+
+  it('leaves the container format version exactly where it found it', () => {
+    const before = revisionSixEnvelope();
+    expect(addSustainedWorking.migrate(before).version).toBe(before.version);
+  });
+
+  it('restores a revision-6 save with no working ever lit', () => {
+    // The whole reading of the empty section. A revision-6 build had no sustain
+    // conditions in its content, so no working in that run had ever held one
+    // open, and "no rows" is the only true thing to say about it. Synthesising
+    // a row would either assert a fire that had been burning all along or put
+    // out one the run never lit.
+    const migrated = loadWorldSnapshot(
+      encodeSnapshot(revisionSixEnvelope()),
+      defineWorldStateSchema(),
+    );
+    expect(componentOf(migrated, SUSTAINED_WORKING).size).toBe(0);
+  });
+});
+
 describe('an older save loads into a current world', () => {
   it('loads, and nobody in it is committed to anything or part-way through anything', () => {
     const bytes = encodeSnapshot(revisionOneEnvelope());
@@ -546,6 +587,7 @@ describe('an older save loads into a current world', () => {
     // all four.
     const godSpecs: readonly ComponentSpec<ComponentFields>[] = [
       GRANT_BUDGET,
+      SUSTAINED_WORKING,
       GOD_STATE,
       BLESSING,
       UPHEAVAL,
@@ -597,6 +639,7 @@ describe('an older save loads into a current world', () => {
       [encodeSnapshot(revisionThreeEnvelope()), /god-state/],
       [encodeSnapshot(revisionFourEnvelope()), /material-stock/],
       [encodeSnapshot(revisionFiveEnvelope()), /grant-budget/],
+      [encodeSnapshot(revisionSixEnvelope()), /sustained-working/],
     ] as const) {
       expect(() => loadWorldSnapshot(bytes, defineWorldStateSchema())).not.toThrow();
       expect(() => envelopeToState(decodeSnapshot(bytes), defineWorldStateSchema())).toThrow(

@@ -14,14 +14,21 @@
 /**
  * ## One gate, in one place
  *
- * Four questions decide whether a held instance contributes anything:
+ * Five questions decide whether a held instance contributes anything:
  *
  * 1. Is it held somewhere that can act — a mind or a palace, not a book?
  * 2. Is its mastery at or above the activation threshold?
  * 3. Is its cell permitted, i.e. is it not dormant?
- * 4. Does the primitive's declared scale apply in the current clock mode?
+ * 4. If the node declares a `sustain` condition, is that condition holding?
+ * 5. Does the primitive's declared scale apply in the current clock mode?
  *
- * All four are asked here, and question 3 is asked **exactly once per candidate
+ * Question 4 is the newest and the only one whose answer is not a fact about
+ * the instance in hand: a sustained node's effects are held open by the whole
+ * universe's roster, so one mage's copy can be perfectly good and contribute
+ * nothing because eleven other mages are not there. That is the point of it —
+ * see `sustain.ts`.
+ *
+ * All five are asked here, and question 3 is asked **exactly once per candidate
  * instance**, before any contribution exists. That is `magic-primitives`'
  * "single-point legality" requirement, and the reason for it is not efficiency.
  * A pipeline that carried a `legal` flag forward would let two consumers
@@ -46,6 +53,7 @@ import type { EffectContribution, EffectSourceInstance } from './contribution.js
 import { CONTRIBUTING_LOCATION_KINDS, MASTERY_ACTIVATION_THRESHOLD } from './contribution.js';
 import { requireNode, requirePrimitive } from './registry-lookup.js';
 import { primitiveAppliesInMode } from './scale.js';
+import type { SustainEvaluator } from './sustain.js';
 
 /**
  * Everything gathering needs that is not the instances themselves.
@@ -66,6 +74,19 @@ export interface EffectGatherContext {
   readonly cellOf: (nodeId: ContentId) => number;
   /** Defaults to {@link MASTERY_ACTIVATION_THRESHOLD}. */
   readonly activationThreshold?: Fixed;
+  /**
+   * How to read a `sustain` condition, for callers whose content declares one.
+   *
+   * Optional in the type and **required in practice** the moment any node in
+   * the loaded set carries `sustain`: meeting one without an evaluator throws
+   * rather than defaulting. Defaulting either way is the failure `CLAUDE.md`
+   * spends a section on — a silent `holding` makes an authored foreclosure
+   * inert while every test still passes, and a silent `lapsed` deletes an
+   * authored effect from a universe whose only defect is that one call site was
+   * never wired. Neither is distinguishable from the intended behaviour by
+   * reading the call site, so there is no default.
+   */
+  readonly sustain?: SustainEvaluator;
 }
 
 /**
@@ -110,6 +131,21 @@ export function gatherEffects(
     if (!permits(ruleset, cellOf(instance.nodeId))) continue;
 
     const node = requireNode(registry, instance.nodeId);
+
+    // ---- The standing condition, asked once per instance and never stored. ----
+    if (node.sustain !== undefined) {
+      const evaluator = context.sustain;
+      if (evaluator === undefined) {
+        throw new RangeError(
+          `node "${node.id}" declares a sustain condition and gatherEffects was given no ` +
+            'evaluator. There is no safe default: reading it as holding makes an authored ' +
+            'foreclosure inert, and reading it as lapsed deletes an authored effect from a ' +
+            'universe whose only defect is an unwired call site',
+        );
+      }
+      if (evaluator.stateOf(instance.nodeId) !== 'holding') continue;
+    }
+
     for (const effect of node.effects) {
       const primitive = requirePrimitive(registry, effect.primitive);
       if (!primitiveAppliesInMode(primitive, mode)) continue;

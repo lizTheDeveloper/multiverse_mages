@@ -3827,7 +3827,7 @@
     "id": "mh-the-grown-beam",
     "cell": "muto-herbam",
     "name": "The Grown Beam",
-    "gloss": "Change a living tree into the shape a joint wants, and leave it living while it takes. Halls built this way cannot be repaired by anyone who does not also hold the working.",
+    "gloss": "Change a living tree into the shape a joint wants, and leave it living while it takes. Halls built this way cannot be repaired by anyone who does not also hold the working, and no one school's account of a living joint is enough on its own to keep one standing.",
     "tier": 3,
     "prerequisites": [
       "mh-season-the-green-wood"
@@ -3850,6 +3850,11 @@
         "durationTicks": 0
       }
     ],
+    "sustain": {
+      "minHolders": 3,
+      "minHolderCells": 2,
+      "onLapse": "suspend"
+    },
     "knowledgeKind": "episteme",
     "tuningStatus": "untuned"
   },
@@ -6841,7 +6846,7 @@
     "id": "rh-the-standing-timber",
     "cell": "rego-herbam",
     "name": "The Standing Timber",
-    "gloss": "Compel green timber to hold the shape of seasoned timber for as long as it is under load. A hall can then be raised in the season the wood was cut, which is the whole of the trick and also the whole of the risk.",
+    "gloss": "Compel green timber to hold the shape of seasoned timber for as long as it is under load. The compulsion is the building: let the last mage who holds it die untaught and every hall raised on it comes down in a season, and nothing in the discipline has ever raised another.",
     "tier": 4,
     "prerequisites": [
       "rh-the-obedient-coppice",
@@ -6865,6 +6870,10 @@
         "durationTicks": 0
       }
     ],
+    "sustain": {
+      "minHolders": 1,
+      "onLapse": "extinguish"
+    },
     "knowledgeKind": "episteme",
     "tuningStatus": "untuned"
   },
@@ -7356,12 +7365,21 @@
     "name": "Keep the Name Close",
     "gloss": "Hold your own name in your own keeping, so that it does not answer when someone else uses it. Taught in the same term as Compel by Name, by professors who consider that an ethics curriculum.",
     "tier": 2,
-    "prerequisites": ["rn-call-by-name"],
+    "prerequisites": [
+      "rn-call-by-name"
+    ],
     "researchCost": 4096,
     "teachCost": 1024,
     "scribeCost": 2048,
     "rediscoveryMultiplier": 5632,
-    "effects": [{ "primitive": "concealment", "magnitude": 160, "target": "self", "durationTicks": 0 }],
+    "effects": [
+      {
+        "primitive": "concealment",
+        "magnitude": 160,
+        "target": "self",
+        "durationTicks": 0
+      }
+    ],
     "knowledgeKind": "episteme",
     "tuningStatus": "untuned"
   },

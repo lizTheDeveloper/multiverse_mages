@@ -176,6 +176,7 @@ import {
 
 import type { UniverseEconomyBonuses, UniverseEffectIndex } from './universe-effects.js';
 import { NO_ECONOMY_BONUSES, universeEconomyBonuses } from './universe-effects.js';
+import { NO_SUSTAINED_WORKINGS, settleSustainedWorkings } from './sustain.js';
 import type { LibraryCapital } from './capital.js';
 import { libraryCapital } from './capital.js';
 import { EffortLedger } from './effort-store.js';
@@ -635,6 +636,20 @@ export function worldSystem(
       // stays correct exactly as long as nothing else touches them.
       const efforts = new EffortLedger(state);
 
+      // ---- 0. Standing conditions ----------------------------------------
+      // Before anything reads an effect. A working whose roster lapsed this
+      // tick stops paying this tick: settling afterwards would hand the last
+      // month of a dead faculty's fire out for free, every time, and a roster
+      // oscillating around the threshold would collect it every other month.
+      const sustain =
+        deps.universeEffects === undefined
+          ? NO_SUSTAINED_WORKINGS
+          : settleSustainedWorkings(state, worldTick, {
+              registry: deps.universeEffects.registry,
+              cells: deps.cells,
+              ruleset,
+            });
+
       // ---- 1. Materials production ---------------------------------------
       // What the universe's knowledge is worth to its economy, read once. This
       // is the wire `universe-effects.ts` exists to run: before it, this line's
@@ -647,6 +662,7 @@ export function worldSystem(
               index: deps.universeEffects,
               cells: deps.cells,
               ruleset,
+              sustain,
             });
 
       // Labour is exclusive between the fields and the building sites, so the

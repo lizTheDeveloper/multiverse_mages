@@ -823,9 +823,92 @@ function checkNodes(
         );
       }
     }
+
+    checkSustain(node, at, primitiveById, out);
   }
 
   out.push(...findPrerequisiteCycles(nodes, nodeById));
+}
+
+/**
+ * The three things a `sustain` block must satisfy that its schema cannot say.
+ *
+ * **Every effect must be world-scale.** A sustain condition counts *holders* —
+ * living mages carrying a usable instance — which is a fact about the roster
+ * over world time. `vision.md` §13 leaves open whether a ritual is a raid-scale
+ * act, a world-scale one, or both, and names settling that as the first
+ * question because it decides which clock the thing runs on. Refusing
+ * engagement-scale effects here is how this change declines to answer it: a
+ * sustained node cannot smuggle a raid-clock reading of a world-clock condition
+ * into `rules-raid` while nobody has decided what one would mean.
+ *
+ * **`minHolderCells` may not exceed `minHolders`.** N holders cannot span more
+ * than N cells, so a condition that asks them to is unsatisfiable at every
+ * roster and would read, in play, as a working that simply never functions.
+ *
+ * **`minHolderCells` requires more than one holder.** A floor of two cells on a
+ * single holder is a statement about one mage's breadth, not about the
+ * composition of a group, and §4b's collective-magic argument is about groups.
+ */
+function checkSustain(
+  node: NodeRecord,
+  at: string,
+  primitiveById: ReadonlyMap<string, PrimitiveRecord>,
+  out: ContentDiagnostic[],
+): void {
+  const sustain = node.sustain;
+  if (sustain === undefined) return;
+  const file = 'node.json';
+
+  for (let index = 0; index < node.effects.length; index += 1) {
+    const effect = node.effects[index];
+    if (effect === undefined) continue;
+    const primitive = primitiveById.get(effect.primitive);
+    if (primitive === undefined) continue;
+    if (primitive.scale === 'world') continue;
+    out.push(
+      diagnostic(
+        file,
+        `${at}/effects/${String(index)}/primitive`,
+        'sustain-invariant',
+        `node "${node.id}" declares a sustain condition and an effect on primitive ` +
+          `"${effect.primitive}", whose scale is "${primitive.scale}". A sustain condition counts ` +
+          'holders over world time; whether a ritual condition binds inside a raid is an open ' +
+          'question in vision.md §13, and content may not settle it by declaring one here',
+      ),
+    );
+  }
+
+  const cells = sustain.minHolderCells;
+  if (cells === undefined) return;
+
+  if (cells > sustain.minHolders) {
+    out.push(
+      diagnostic(
+        file,
+        `${at}/sustain/minHolderCells`,
+        'sustain-invariant',
+        `node "${node.id}" requires ${String(sustain.minHolders)} holders spanning ` +
+          `${String(cells)} cells. ${String(sustain.minHolders)} holders cannot span more than ` +
+          `${String(sustain.minHolders)}, so the condition is unsatisfiable at every roster and the ` +
+          'working would read in play as one that simply never functions',
+      ),
+    );
+  }
+
+  if (sustain.minHolders < 2) {
+    out.push(
+      diagnostic(
+        file,
+        `${at}/sustain/minHolderCells`,
+        'sustain-invariant',
+        `node "${node.id}" puts a cell floor on a roster of one. A floor on how many cells the ` +
+          "holders' knowledge spans is a statement about the composition of a group (vision.md " +
+          "§4b), and one mage is not one; author it as a breadth requirement on the node's " +
+          'prerequisites instead',
+      ),
+    );
+  }
 }
 
 /**
