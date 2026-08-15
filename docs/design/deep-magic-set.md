@@ -268,13 +268,25 @@ under `packages/mc-harness/bin/regenerate-baseline.mjs` and is not done here.
 | `referenceKnowledgeInstances` | horizon | 1003.9 | **938.2** | −7.7 |
 
 The v1 subset grew 51 → 63 reachable nodes and the reference universe **learns fewer of them**.
-That is the opposite of the naive expectation and it is the single most useful number here: twelve
-new v1 nodes are *competing for the same finite research and scribing throughput*, so the added
-content dilutes rather than accumulates. Node count went up; knowledge went down.
+Twelve new v1 nodes are *competing for the same finite research and scribing throughput*.
 
-This is exactly the shape `campaign-plan.md` keeps finding — the binding constraint is throughput
-against an exhaustible list — and it is direct evidence that **adding content alone does not move
-the ceiling**. The dilution is a real opposing term that nobody authored deliberately.
+**This section originally read that as an argument against the set. That reading is withdrawn.**
+The author's ruling is the opposite one, and it is the right one: *scarcity of research throughput
+against an abundant spell list is the intended mechanic*, because it is what forces a choice. A list
+a universe can finish is a list nobody chooses from — and `docs/design/value-sensitive-acquirer.md`
+had already measured the consequence, that five of seven strategies end holding **all 51** nodes and
+therefore have no composition to decide. Node count up and mean knowledge down is that pressure
+arriving.
+
+What it *does* still say is that twelve nodes is not enough of it.
+`docs/design/depth-as-institution.md` §1 ran W15's instrument across this exact content change:
+three unrestricted strategies take a mean of **61.5 of 63**, cross-strategy containment moves 1.000
+→ 0.998, and prefix fidelity moves 0.9064 → 0.9053. Sixty-one of sixty-three is still, for
+containment purposes, everything. The dilution is real and the abundance is not yet abundant.
+
+The one thing that *did* break is worth keeping: within-strategy Jaccard fell below 1.000 for the
+first time (`passive-control` 1.000 → 0.975). Twelve seeds of one strategy stopped reaching the
+byte-identical node set. The endpoint stopped being a fixed point.
 
 ### The agency gate: the strategy space moved, and only at the top
 
@@ -307,8 +319,9 @@ It sharpens the "what is deliberately not claimed" section rather than softening
 
 - **Claimed and now measured:** the frontier stays open longer, at every strategy. That is a real
   result and the sweep found it.
-- **Refuted:** any suggestion that more nodes means more knowledge. Short and horizon gates both say
-  the reference universe learns *less*. Twelve v1 nodes cost 2.1 and 2.5 mean nodes known.
+- **Measured, and intended:** more nodes means *less mean knowledge*. Short and horizon gates both
+  say the reference universe learns less; twelve v1 nodes cost 2.1 and 2.5 mean nodes known. This is
+  the throughput scarcity doing its job, not a defect — see the correction above.
 - **Unmoved:** the strategy space is still one axis. Seven of eight strategies did not separate.
   The nodes carrying the genuinely new opposing terms — anti-requisites, co-casting, correlated
   loss, permanent extinction — are exactly the ones whose machinery does not exist yet, so the sweep

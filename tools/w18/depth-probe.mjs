@@ -27,7 +27,21 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { content, runOne } from '../w15/composition.mjs';
-import { CELLS, ROOT_SEED, SWEEP_ID } from '../w15/run-arm.mjs';
+
+/**
+ * The W15 coordinate grid, **copied rather than imported**: `run-arm.mjs` calls
+ * its own `main()` at module scope, so importing it runs a whole arm as a side
+ * effect of asking for three constants. Copied constants that drift are a real
+ * hazard, so they are stated here in full: if these three ever disagree with
+ * `run-arm.mjs`, the two tools stop describing the same universes.
+ *
+ */
+const SWEEP_ID = 'w15-dimensionality-v1';
+const ROOT_SEED = 20260811;
+const CELLS = Object.freeze([
+  { cellIndex: 0, options: { cohortSize: 4, foundingNodes: 1 } },
+  { cellIndex: 3, options: { cohortSize: 12, foundingNodes: 4 } },
+]);
 
 function parseArgs(argv) {
   const args = {};

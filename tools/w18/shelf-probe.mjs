@@ -45,7 +45,12 @@ import {
   referenceContent,
   referenceOptions,
 } from '../../packages/scenario/dist/index.js';
-import { CELLS, ROOT_SEED, SWEEP_ID } from '../w15/run-arm.mjs';
+const SWEEP_ID = 'w15-dimensionality-v1';
+const ROOT_SEED = 20260811;
+const CELLS = Object.freeze([
+  { cellIndex: 0, options: { cohortSize: 4, foundingNodes: 1 } },
+  { cellIndex: 3, options: { cohortSize: 12, foundingNodes: 4 } },
+]);
 
 function parseArgs(argv) {
   const args = {};
