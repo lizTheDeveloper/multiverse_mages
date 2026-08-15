@@ -152,6 +152,7 @@ import {
   computeOccupationDemand,
   consumeMaterials,
   createMage,
+  effectiveDepthCeiling,
   effectiveLifespan,
   fertilityBrake,
   hazardAt,
@@ -699,7 +700,7 @@ export function worldSystem(
           facets: deps.facets,
           nodesByCell,
           ruleset,
-          ratesOf: (mage) => ratesOf(state, mage, deps),
+          ratesOf: (mage) => ratesOf(state, mage, deps, capital),
           store: deps.store,
           acquire: deps.acquire,
           effort: efforts,
@@ -766,6 +767,11 @@ export function worldSystem(
             speciesOf: deps.speciesOf,
             effectiveLifespanOf: (handle, record, species) =>
               lifespanMonths(state, handle, record, species, deps),
+            // The same number `ratesOf` hands the gateway, from the same
+            // per-tick capital reading. Two computations of one ceiling would
+            // be two opinions about how deep a mage goes.
+            depthCeilingOf: (_handle, record, species) =>
+              effectiveDepthCeiling(species.depthCeiling, capital.depthFor(record.universityId)),
             materials: stockAtDecisionTime,
             scribeThroughputOf: (universityId) =>
               scribeThroughputFor(state, universityId, cohorts, deps),
@@ -1388,7 +1394,12 @@ function workOne(
       }
     : undefined;
   const shelves = row === undefined ? undefined : capital.depthFor(row.universityId);
-  const ceiling = row?.species?.depthCeiling ?? 0;
+  // Brake 2 reads the **effective** ceiling, for the same reason every other gate
+  // does: a college that has carried an orc to tier 5 has also made its tier-5
+  // shelf relevant to her. Leaving the species' number here would grant the
+  // permission and withhold the acceleration, which is the worst of both — the
+  // mage may begin a tier-5 project and works at a novice's rate forever.
+  const ceiling = effectiveDepthCeiling(row?.species?.depthCeiling ?? 0, shelves);
 
   /**
    * The stacked, capped multiplier for one primitive on this mage this month.
@@ -1643,16 +1654,35 @@ function deliverBirths(cohorts: CohortStore, phase: BirthPhase): number {
 // Small projections. None is cached, and none is written to state.
 // ---------------------------------------------------------------------------
 
-function ratesOf(state: SimState, mage: Handle, deps: WorldStepDeps): MageRates | undefined {
+/**
+ * One mage's rates, including the **effective** depth ceiling.
+ *
+ * The ceiling is the species' authored one lifted by the college behind her
+ * (`universities/depth-lift.ts`). It is computed here, in the one projection the
+ * gateway asks for rates through, rather than at each of the four gates that
+ * read it — `gatherFrontier`, `researchFrontier`, `teachableTo` and
+ * `#admitsLesson`. Four call sites computing a lift independently is four
+ * chances for a mage to be offered a node she cannot begin, and that failure is
+ * silent: the goal would be adopted and then refused every tick.
+ *
+ * `capital` is the same per-tick reading every rate already uses, so a lift
+ * costs no extra scan of the shelves.
+ */
+function ratesOf(
+  state: SimState,
+  mage: Handle,
+  deps: WorldStepDeps,
+  capital: LibraryCapital,
+): MageRates | undefined {
   const store = componentOf(state, MAGE);
-  const species = store.has(mage as EntityHandle)
-    ? deps.speciesOf(store.get(mage as EntityHandle, 'speciesId'))
-    : undefined;
+  if (!store.has(mage as EntityHandle)) return undefined;
+  const species = deps.speciesOf(store.get(mage as EntityHandle, 'speciesId'));
   if (species === undefined) return undefined;
+  const shelves = capital.depthFor(store.get(mage as EntityHandle, 'universityId'));
   return {
     learnRate: species.learnRate,
     rediscoveryAffinity: species.rediscoveryAffinity,
-    depthCeiling: species.depthCeiling,
+    depthCeiling: effectiveDepthCeiling(species.depthCeiling, shelves),
     scribeAffinity: species.scribeAffinity,
   };
 }

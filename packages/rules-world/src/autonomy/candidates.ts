@@ -13,7 +13,6 @@
  */
 
 import type { KnowledgeGateway, KnowledgeTarget, MageHandle } from '../coordination.js';
-import type { SpeciesRecord } from '@mm/content';
 
 /**
  * ## The bound is a documented constant, not a hope about graph size
@@ -39,6 +38,20 @@ import type { SpeciesRecord } from '@mm/content';
  * not be a low score, and it must not be a filter one call site can forget. So
  * the filter is applied as candidates are gathered and an over-deep target
  * never enters a {@link MageOutlook} at all.
+ *
+ * **The ceiling being filtered on is no longer the species'.** It is
+ * `effectiveDepthCeiling(species.depthCeiling, shelves)` — the authored ceiling
+ * plus whatever the college behind her lifts it by. The *shape* of the rule is
+ * untouched: it is still a filter and still not a score, and the orc scenario
+ * still holds for an orc who works alone. What changed is that the number is a
+ * fact about a mage in a situation rather than about a species, which is a
+ * recorded deviation from `species-traits` and is argued in
+ * `universities/depth-lift.ts` and `docs/design/depth-as-institution.md`.
+ *
+ * **And this module was never "the one place".** `gateway.ts` gates on
+ * `rates.depthCeiling` independently in `researchFrontier`, `teachableTo` and
+ * `#admitsLesson`. The comment above claimed a single call site and there were
+ * four; they agree only because both now read the same `MageRates.depthCeiling`.
  *
  * The filter runs *before* the limit is spent, which matters: filtering after
  * truncation would let a frontier full of deep nodes crowd out the shallow ones
@@ -93,9 +106,25 @@ import type { SpeciesRecord } from '@mm/content';
  */
 export const MAX_CANDIDATE_TARGETS = 16;
 
-/** Whether a node is at or below a species' depth ceiling. */
-export function withinDepthCeiling(target: KnowledgeTarget, species: SpeciesRecord): boolean {
-  return target.tier <= species.depthCeiling;
+/**
+ * Anything carrying a depth ceiling. A `SpeciesRecord` satisfies it structurally,
+ * and so does the `{ depthCeiling }` that `effectiveDepthCeiling` computes.
+ *
+ * Structural rather than the species record because the ceiling stopped being a
+ * property of the species alone when the institutional lift landed: a mage in a
+ * deep college reaches further than her species does, and every gate below has
+ * to see the **same** number the gateway sees, or a mage would be offered a node
+ * she cannot begin. Taking the species record here would have made the two
+ * disagree silently, which is the failure mode `gateway.ts` avoids by asking
+ * `ratesOf` rather than `speciesOf`.
+ */
+export interface DepthLimited {
+  readonly depthCeiling: number;
+}
+
+/** Whether a node is at or below a mage's *effective* depth ceiling. */
+export function withinDepthCeiling(target: KnowledgeTarget, limit: DepthLimited): boolean {
+  return target.tier <= limit.depthCeiling;
 }
 
 /**
@@ -175,7 +204,7 @@ export interface SplitFrontier {
 export function gatherFrontier(
   gateway: KnowledgeGateway,
   mage: MageHandle,
-  species: SpeciesRecord,
+  species: DepthLimited,
   limit: number = MAX_CANDIDATE_TARGETS,
 ): SplitFrontier {
   if (!Number.isInteger(limit) || limit < 1) {
@@ -208,7 +237,7 @@ export function gatherFrontier(
  */
 export function boundCandidates(
   targets: readonly KnowledgeTarget[],
-  species: SpeciesRecord,
+  species: DepthLimited,
   limit: number = MAX_CANDIDATE_TARGETS,
 ): readonly KnowledgeTarget[] {
   const eligible = targets.filter((target) => withinDepthCeiling(target, species));

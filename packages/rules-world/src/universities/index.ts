@@ -65,6 +65,14 @@ export {
   readUniversity,
 } from './construction.js';
 
+export {
+  DEPTH_LIFT_MAX,
+  DEPTH_LIFT_NODES_REQUIRED,
+  DEPTH_LIFT_TUNING_STATUS,
+  effectiveDepthCeiling,
+  institutionalDepthLift,
+} from './depth-lift.js';
+
 export type { LibraryDepth, LibraryDepthOptions, TierLookup } from './library.js';
 export {
   LIBRARY_UPKEEP_PER_INSTANCE,

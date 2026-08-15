@@ -56,7 +56,7 @@ export {
   writeCommitment,
 } from './commitment-store.js';
 
-export type { SplitFrontier } from './candidates.js';
+export type { DepthLimited, SplitFrontier } from './candidates.js';
 export {
   MAX_CANDIDATE_TARGETS,
   boundCandidates,

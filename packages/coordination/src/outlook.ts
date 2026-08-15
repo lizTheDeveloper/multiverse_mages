@@ -54,6 +54,23 @@ export interface OutlookDeps {
   readonly speciesOf: (speciesId: number) => SpeciesRecord | undefined;
   /** The mage's effective lifespan in months, recomputed this tick. */
   readonly effectiveLifespanOf: (mage: Handle, row: MageRecord, species: SpeciesRecord) => number;
+  /**
+   * The tier this mage may reach — her species' `depthCeiling` lifted by the
+   * college behind her (`universities/depth-lift.ts`).
+   *
+   * Supplied rather than computed, for the reason `effectiveLifespanOf` is: the
+   * lift reads the per-tick library capital, which is the world step's to hold
+   * and not this module's to rebuild per mage. Absent, the species' authored
+   * ceiling stands — which is every fixture written before the lift existed, and
+   * is the unaffiliated mage's answer anyway.
+   *
+   * It **must** return the same number `MageRates.depthCeiling` carries. The
+   * gateway gates on that one and the outlook gates on this one; a disagreement
+   * offers a mage a goal the gateway then refuses every tick, silently.
+   */
+  readonly depthCeilingOf?:
+    | ((mage: Handle, row: MageRecord, species: SpeciesRecord) => number)
+    | undefined;
   /** The universe's materials stock, `fp`. */
   readonly materials: Fixed;
   /** Scribe-months her university produces this tick, `fp`. `0` if unaffiliated. */
@@ -99,7 +116,12 @@ export function buildOutlook(
   const species = deps.speciesOf(row.speciesId);
   if (species === undefined) return undefined;
 
-  const frontier = gatherFrontier(deps.gateway, mage, species);
+  // One reading of the effective ceiling for the whole outlook, so the frontier
+  // and the three bounded lists cannot disagree about how deep this mage goes.
+  const limit = {
+    depthCeiling: deps.depthCeilingOf?.(mage, row, species) ?? species.depthCeiling,
+  };
+  const frontier = gatherFrontier(deps.gateway, mage, limit);
   const lifespanMonths = deps.effectiveLifespanOf(mage, row, species);
 
   const preferred = deps.preferredUniversityFor(row.universityId);
@@ -115,9 +137,9 @@ export function buildOutlook(
 
     discoveryTargets: frontier.discovery,
     rediscoveryTargets: frontier.rediscovery,
-    teachableToMe: boundCandidates(teachableToMe(mage, deps), species),
-    teachableByMe: boundCandidates(teachableByMe(mage, deps), species),
-    scribableTargets: boundCandidates(scribableBy(mage, deps), species),
+    teachableToMe: boundCandidates(teachableToMe(mage, deps), limit),
+    teachableByMe: boundCandidates(teachableByMe(mage, deps), limit),
+    scribableTargets: boundCandidates(scribableBy(mage, deps), limit),
 
     materials: deps.materials,
     scribeThroughput: deps.scribeThroughputOf(row.universityId),
