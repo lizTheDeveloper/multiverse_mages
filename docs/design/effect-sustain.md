@@ -73,6 +73,12 @@ with no materials series among them, so this probe has no positive control for t
 and cannot see it. That the reference run's population is also unmoved by quadrupled materials is
 worth someone's attention; it is not established here.
 
+The repository's own instrument agrees, and says it better: `npm run check:consumption` fails with
+*"primitive(s) with no node-driven consumer: research-rate, scribe-rate, teach-rate"* and the
+reason *"an authored effect on an unconsumed primitive reads as a rule and behaves as a comment."*
+That job is `continue-on-error: true` in CI and is therefore red without anyone being told. The
+five-arm probe above is the behavioural confirmation that the structural check was right.
+
 **Nothing in this branch fixes `research-rate`, deliberately.** Wiring node-authored research-rate
 into the world loop is a pure output boost with no opposing term — exactly the rate mechanic the
 campaign says to stop building — and it would move every committed baseline at once. Whether the
@@ -188,7 +194,7 @@ only content-side diff is one `contentRevision`.
 
 ## What it measured
 
-`npm run verify:nosweeps`: **4,573 passing across 330 files, zero failures.** The control run of
+`npm run verify:nosweeps`: **4,556 passing across 328 files, zero failures.** The control run of
 the same command on `origin/main` in the same worktree was also green, taken before any edit.
 
 ### Every shipped baseline is byte-identical
