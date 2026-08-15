@@ -1,1028 +1,1028 @@
 [
- {
-  "id": "creo-animal",
-  "technique": "creo",
-  "form": "animal",
-  "classicalLabels": [
-   "conjuration"
-  ],
-  "nodes": [
-   "can-mend-the-beast",
-   "can-quicken-the-herd",
-   "can-call-the-pack",
-   "can-the-fat-year",
-   "can-the-made-beast",
-   "can-the-thing-that-breeds-true"
-  ]
- },
- {
-  "id": "creo-aquam",
-  "technique": "creo",
-  "form": "aquam",
-  "classicalLabels": [],
-  "nodes": [
-   "caq-draw-the-sweet-water",
-   "caq-the-unfailing-well",
-   "caq-turn-the-channel",
-   "caq-raise-the-river"
-  ]
- },
- {
-  "id": "creo-auram",
-  "technique": "creo",
-  "form": "auram",
-  "classicalLabels": [
-   "evocation"
-  ],
-  "nodes": [
-   "cau-turn-the-wind",
-   "cau-clear-the-sky",
-   "cau-call-the-storm",
-   "cau-the-borrowed-season",
-   "cau-keep-the-sky",
-   "cau-the-weather-that-is-argued-with"
-  ]
- },
- {
-  "id": "creo-corpus",
-  "technique": "creo",
-  "form": "corpus",
-  "classicalLabels": [
-   "conjuration",
-   "necromancy"
-  ],
-  "nodes": [
-   "cc-close-the-wound",
-   "cc-the-mended-decade",
-   "cc-quicken-the-cohort",
-   "cc-the-long-tenure",
-   "cc-the-unfinished-death",
-   "cc-the-archivist-that-is-not-a-person"
-  ]
- },
- {
-  "id": "creo-herbam",
-  "technique": "creo",
-  "form": "herbam",
-  "classicalLabels": [],
-  "nodes": [
-   "ch-quicken-the-seed",
-   "ch-grow-the-beam",
-   "ch-paper-without-rags",
-   "ch-the-grown-hall",
-   "ch-the-page-that-does-not-take-fire"
-  ]
- },
- {
-  "id": "creo-ignem",
-  "technique": "creo",
-  "form": "ignem",
-  "classicalLabels": [
-   "evocation"
-  ],
-  "nodes": [
-   "cig-strike-the-light",
-   "cig-hold-the-temperature",
-   "cig-the-assayers-flame",
-   "cig-the-uncontained-hour",
-   "cig-the-standing-furnace",
-   "cig-the-light-with-no-source",
-   "cig-the-thing-that-is-only-burning"
-  ]
- },
- {
-  "id": "creo-imaginem",
-  "technique": "creo",
-  "form": "imaginem",
-  "classicalLabels": [
-   "illusion"
-  ],
-  "nodes": [
-   "cim-cast-the-likeness",
-   "cim-the-shown-interior",
-   "cim-the-absent-scholar",
-   "cim-the-crowded-hall",
-   "cim-the-perfect-forgery",
-   "cim-the-servant-made-of-seeing"
-  ]
- },
- {
-  "id": "creo-mentem",
-  "technique": "creo",
-  "form": "mentem",
-  "classicalLabels": [],
-  "nodes": [
-   "cm-kindle-the-question",
-   "cm-the-given-memory",
-   "cm-the-second-attention",
-   "cm-the-made-scholar"
-  ]
- },
- {
-  "id": "creo-terram",
-  "technique": "creo",
-  "form": "terram",
-  "classicalLabels": [
-   "conjuration"
-  ],
-  "nodes": [
-   "ct-make-the-brick",
-   "ct-the-poured-wall",
-   "ct-the-conjured-vein",
-   "ct-the-raised-bastion",
-   "ct-the-body-of-quarried-stone"
-  ]
- },
- {
-  "id": "creo-vim",
-  "technique": "creo",
-  "form": "vim",
-  "classicalLabels": [],
-  "nodes": [
-   "cv-kindle-the-aura",
-   "cv-feed-the-working",
-   "cv-the-standing-aura",
-   "cv-the-warded-precinct",
-   "cv-the-made-vis",
-   "cv-the-twelve-handed-working",
-   "cv-the-thing-made-of-raw-magic"
-  ]
- },
- {
-  "id": "creo-umbra",
-  "technique": "creo",
-  "form": "umbra",
-  "classicalLabels": [],
-  "nodes": [
-   "cu-cast-the-shadow",
-   "cu-the-lengthened-dusk",
-   "cu-the-kept-shadow",
-   "cu-the-unlit-hall",
-   "cu-the-shadow-with-no-body"
-  ]
- },
- {
-  "id": "creo-fatum",
-  "technique": "creo",
-  "form": "fatum",
-  "classicalLabels": [],
-  "nodes": [
-   "cf-make-the-small-luck",
-   "cf-the-promised-year",
-   "cf-the-fated-hand",
-   "cf-write-the-ending",
-   "cf-the-given-destiny",
-   "cf-the-servant-of-a-later-hour"
-  ]
- },
- {
-  "id": "creo-limen",
-  "technique": "creo",
-  "form": "limen",
-  "classicalLabels": [],
-  "nodes": [
-   "cl-set-the-doorstep",
-   "cl-draw-the-circle",
-   "cl-the-made-door",
-   "cl-the-threshold-that-was-always-there",
-   "cl-the-building-with-no-outside"
-  ]
- },
- {
-  "id": "creo-nomen",
-  "technique": "creo",
-  "form": "nomen",
-  "classicalLabels": [],
-  "nodes": [
-   "cn-give-the-use-name",
-   "cn-name-the-unnamed",
-   "cn-the-name-that-teaches",
-   "cn-the-second-name"
-  ]
- },
- {
-  "id": "intellego-animal",
-  "technique": "intellego",
-  "form": "animal",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "ian-cut-the-sign",
-   "ian-number-the-herd",
-   "ian-chart-the-migration",
-   "ian-the-beasts-own-eye"
-  ]
- },
- {
-  "id": "intellego-aquam",
-  "technique": "intellego",
-  "form": "aquam",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "iaq-sound-the-well",
-   "iaq-sip-the-standing-pool",
-   "iaq-trace-the-current",
-   "iaq-fathom-the-watershed",
-   "iaq-the-draught-of-common-knowledge"
-  ]
- },
- {
-  "id": "intellego-auram",
-  "technique": "intellego",
-  "form": "auram",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "iau-the-ache-before-rain",
-   "iau-gauge-the-winds-road",
-   "iau-reckon-the-season",
-   "iau-the-lightnings-chosen-ground"
-  ]
- },
- {
-  "id": "intellego-corpus",
-  "technique": "intellego",
-  "form": "corpus",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "ic-take-the-pulse",
-   "ic-sift-the-humours",
-   "ic-listen-at-the-ribs",
-   "ic-tell-the-hour-of-a-body"
-  ]
- },
- {
-  "id": "intellego-herbam",
-  "technique": "intellego",
-  "form": "herbam",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "ih-sight-the-blight",
-   "ih-question-the-orchard",
-   "ih-pick-out-the-simple",
-   "ih-the-root-beneath-the-root"
-  ]
- },
- {
-  "id": "intellego-ignem",
-  "technique": "intellego",
-  "form": "ignem",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "iig-judge-the-kiln",
-   "iig-the-colour-of-ready-iron",
-   "iig-scry-the-coals",
-   "iig-where-the-fire-will-go"
-  ]
- },
- {
-  "id": "intellego-imaginem",
-  "technique": "intellego",
-  "form": "imaginem",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "iim-catch-the-painted-thing",
-   "iim-watch-the-light-lie",
-   "iim-the-room-you-are-not-in",
-   "iim-nothing-painted-passes"
-  ]
- },
- {
-  "id": "intellego-mentem",
-  "technique": "intellego",
-  "form": "mentem",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "im-weigh-the-attention",
-   "im-follow-the-thought",
-   "im-read-the-surface",
-   "im-open-the-locked-room",
-   "im-the-one-attention",
-   "im-the-argument-in-the-room",
-   "im-the-reading-that-reads-back",
-   "im-the-index-of-everyone",
-   "im-what-the-dead-were-working-on"
-  ],
-  "v1": true
- },
- {
-  "id": "intellego-terram",
-  "technique": "intellego",
-  "form": "terram",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "it-taste-the-soil",
-   "it-survey-the-strata",
-   "it-find-the-deep-seam",
-   "it-read-the-fault",
-   "it-the-long-survey",
-   "it-the-weight-of-the-hill",
-   "it-the-stone-that-remembers-the-hand",
-   "it-the-map-that-is-the-country"
-  ],
-  "v1": true
- },
- {
-  "id": "intellego-vim",
-  "technique": "intellego",
-  "form": "vim",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "iv-feel-the-air-go-tight",
-   "iv-price-the-working",
-   "iv-the-residue-in-the-room",
-   "iv-know-the-hand-that-cast-it"
-  ]
- },
- {
-  "id": "intellego-umbra",
-  "technique": "intellego",
-  "form": "umbra",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "iu-the-second-shadow",
-   "iu-what-the-shadow-remembers",
-   "iu-look-along-the-shadow",
-   "iu-the-unlit-line",
-   "iu-the-shadow-before-the-thing"
-  ]
- },
- {
-  "id": "intellego-fatum",
-  "technique": "intellego",
-  "form": "fatum",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "if-cast-the-lots",
-   "if-the-omen-and-the-coincidence",
-   "if-the-fork-seen-from-above",
-   "if-the-appointed-hour",
-   "if-the-thread-fate-set-down"
-  ]
- },
- {
-  "id": "intellego-limen",
-  "technique": "intellego",
-  "form": "limen",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "il-sense-the-seam",
-   "il-count-the-doors",
-   "il-read-the-binding",
-   "il-stand-in-the-doorway",
-   "il-the-plan-that-holds-the-whole-building",
-   "il-the-near-shore",
-   "il-the-far-and-unlike",
-   "il-the-tally-of-ways-out",
-   "il-the-shape-of-the-hole-we-are-in"
-  ],
-  "v1": true
- },
- {
-  "id": "intellego-nomen",
-  "technique": "intellego",
-  "form": "nomen",
-  "classicalLabels": [
-   "divination"
-  ],
-  "nodes": [
-   "in-hear-the-name-spoken",
-   "in-spell-the-lesser-name",
-   "in-derive-the-true-name",
-   "in-catalogue-of-names",
-   "in-the-name-still-being-spelled",
-   "in-the-concordance",
-   "in-the-name-of-the-universe",
-   "in-the-name-not-yet-given"
-  ],
-  "v1": true
- },
- {
-  "id": "muto-animal",
-  "technique": "muto",
-  "form": "animal",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "ma-turn-the-coat",
-   "ma-the-willing-ox",
-   "ma-the-changed-kennel",
-   "ma-what-the-beast-remembers"
-  ]
- },
- {
-  "id": "muto-aquam",
-  "technique": "muto",
-  "form": "aquam",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "maq-sweeten-the-cistern",
-   "maq-thicken-the-ford",
-   "maq-the-standing-river",
-   "maq-the-river-remembers-salt"
-  ]
- },
- {
-  "id": "muto-auram",
-  "technique": "muto",
-  "form": "auram",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mau-turn-the-wind",
-   "mau-the-mild-season",
-   "mau-the-air-that-carries-nothing",
-   "mau-the-storm-turned-inward"
-  ]
- },
- {
-  "id": "muto-corpus",
-  "technique": "muto",
-  "form": "corpus",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mc-borrowed-hands",
-   "mc-the-body-for-the-work",
-   "mc-wear-another-face",
-   "mc-the-long-body",
-   "mc-the-shape-that-holds",
-   "mc-the-long-now"
-  ]
- },
- {
-  "id": "muto-herbam",
-  "technique": "muto",
-  "form": "herbam",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mh-season-the-green-wood",
-   "mh-the-second-harvest",
-   "mh-the-grown-beam",
-   "mh-the-thicket-that-was-a-road"
-  ]
- },
- {
-  "id": "muto-ignem",
-  "technique": "muto",
-  "form": "ignem",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mi-bank-the-forge",
-   "mi-the-cold-flame",
-   "mi-teach-the-fire-what-to-eat",
-   "mi-the-heat-that-was-a-hearth"
-  ]
- },
- {
-  "id": "muto-imaginem",
-  "technique": "muto",
-  "form": "imaginem",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mim-turn-the-diagram",
-   "mim-the-lecture-made-visible",
-   "mim-wear-the-room",
-   "mim-the-image-that-argues-back",
-   "mim-the-universe-as-it-is-told"
-  ]
- },
- {
-  "id": "muto-mentem",
-  "technique": "muto",
-  "form": "mentem",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mm-turn-the-difficulty",
-   "mm-the-changed-appetite",
-   "mm-translate-the-expert",
-   "mm-the-mind-made-a-library",
-   "mm-the-mind-that-holds-a-civilization"
-  ]
- },
- {
-  "id": "muto-terram",
-  "technique": "muto",
-  "form": "terram",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mt-soften-the-stone",
-   "mt-turn-the-poor-ore",
-   "mt-the-stone-that-was-sand",
-   "mt-turn-the-ground-under-them",
-   "mt-the-ore-that-was-never-mined"
-  ]
- },
- {
-  "id": "muto-vim",
-  "technique": "muto",
-  "form": "vim",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mv-turn-the-working",
-   "mv-convert-the-form",
-   "mv-turn-the-incoming",
-   "mv-the-second-tradition",
-   "mv-the-common-root"
-  ]
- },
- {
-  "id": "muto-umbra",
-  "technique": "muto",
-  "form": "umbra",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mu-turn-the-shadow",
-   "mu-the-shadow-of-something-else",
-   "mu-give-the-shade-weight",
-   "mu-trade-shadows",
-   "mu-the-servant-of-cast-shade"
-  ]
- },
- {
-  "id": "muto-fatum",
-  "technique": "muto",
-  "form": "fatum",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mf-turn-the-small-luck",
-   "mf-change-the-debt",
-   "mf-the-later-appointment",
-   "mf-divide-it-among-the-heirs",
-   "mf-the-fate-that-was-yours",
-   "mf-the-material-of-what-nearly-happened"
-  ]
- },
- {
-  "id": "muto-limen",
-  "technique": "muto",
-  "form": "limen",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "ml-change-what-the-wall-means",
-   "ml-the-door-that-was-a-window",
-   "ml-which-side-the-courtyard-is-on",
-   "ml-the-seam-made-a-hinge",
-   "ml-the-hall-larger-than-its-walls"
-  ]
- },
- {
-  "id": "muto-nomen",
-  "technique": "muto",
-  "form": "nomen",
-  "classicalLabels": [
-   "transmutation"
-  ],
-  "nodes": [
-   "mn-alter-one-letter",
-   "mn-lend-the-name",
-   "mn-call-it-iron-until-it-is",
-   "mn-trade-true-names",
-   "mn-the-second-true-name",
-   "mn-the-substance-of-the-word"
-  ]
- },
- {
-  "id": "perdo-animal",
-  "technique": "perdo",
-  "form": "animal",
-  "classicalLabels": [],
-  "nodes": [
-   "pan-founder-the-horse",
-   "pan-nothing-takes-the-scent",
-   "pan-empty-the-pasture",
-   "pan-nothing-answers-the-horn"
-  ]
- },
- {
-  "id": "perdo-aquam",
-  "technique": "perdo",
-  "form": "aquam",
-  "classicalLabels": [],
-  "nodes": [
-   "paq-thirst",
-   "paq-unwrite",
-   "paq-the-dry-season",
-   "paq-leave-them-the-salt"
-  ]
- },
- {
-  "id": "perdo-auram",
-  "technique": "perdo",
-  "form": "auram",
-  "classicalLabels": [],
-  "nodes": [
-   "pau-take-the-breath",
-   "pau-unmake-the-gale",
-   "pau-the-airless-room",
-   "pau-the-sky-withdraws"
-  ]
- },
- {
-  "id": "perdo-corpus",
-  "technique": "perdo",
-  "form": "corpus",
-  "classicalLabels": [],
-  "nodes": [
-   "pc-wither-the-hand",
-   "pc-the-long-fever",
-   "pc-take-the-years",
-   "pc-the-hand-that-wrote-it"
-  ]
- },
- {
-  "id": "perdo-herbam",
-  "technique": "perdo",
-  "form": "herbam",
-  "classicalLabels": [],
-  "nodes": [
-   "ph-wither-the-row",
-   "ph-take-the-haft",
-   "ph-the-failed-harvest",
-   "ph-the-shelves-give-way",
-   "ph-the-ledger-fire"
-  ]
- },
- {
-  "id": "perdo-ignem",
-  "technique": "perdo",
-  "form": "ignem",
-  "classicalLabels": [],
-  "nodes": [
-   "pig-snuff",
-   "pig-take-the-warmth",
-   "pig-the-unburnt-library",
-   "pig-nothing-will-catch"
-  ]
- },
- {
-  "id": "perdo-imaginem",
-  "technique": "perdo",
-  "form": "imaginem",
-  "classicalLabels": [],
-  "nodes": [
-   "pim-take-the-likeness",
-   "pim-the-quiet-working",
-   "pim-unmake-the-demonstration",
-   "pim-no-one-can-describe-it"
-  ]
- },
- {
-  "id": "perdo-mentem",
-  "technique": "perdo",
-  "form": "mentem",
-  "classicalLabels": [],
-  "nodes": [
-   "pm-blunt-the-edge",
-   "pm-the-misplaced-hour",
-   "pm-scatter-the-lesson",
-   "pm-unmake-the-mind",
-   "pm-the-empty-room",
-   "pm-the-broken-consensus",
-   "pm-the-argument-you-cannot-win",
-   "pm-the-forgetting-of-a-generation"
-  ],
-  "v1": true
- },
- {
-  "id": "perdo-terram",
-  "technique": "perdo",
-  "form": "terram",
-  "classicalLabels": [],
-  "nodes": [
-   "pt-crumble",
-   "pt-open-the-ground",
-   "pt-pull-down-the-arch",
-   "pt-the-swallowed-hall",
-   "pt-the-unquarried",
-   "pt-the-hall-that-was-never-built",
-   "pt-the-country-put-back"
-  ],
-  "v1": true
- },
- {
-  "id": "perdo-vim",
-  "technique": "perdo",
-  "form": "vim",
-  "classicalLabels": [
-   "abjuration"
-  ],
-  "nodes": [
-   "pv-let-it-lapse",
-   "pv-the-unfinished-sentence",
-   "pv-where-nothing-takes",
-   "pv-the-ash-of-the-art"
-  ]
- },
- {
-  "id": "perdo-umbra",
-  "technique": "perdo",
-  "form": "umbra",
-  "classicalLabels": [],
-  "nodes": [
-   "pu-thin-the-shade",
-   "pu-lay-the-shade",
-   "pu-nothing-casts-here",
-   "pu-make-sure"
-  ]
- },
- {
-  "id": "perdo-fatum",
-  "technique": "perdo",
-  "form": "fatum",
-  "classicalLabels": [],
-  "nodes": [
-   "pf-spoil-the-omen",
-   "pf-take-the-luck",
-   "pf-nothing-is-owed",
-   "pf-where-nothing-turns-out",
-   "pf-the-unmade-discovery"
-  ]
- },
- {
-  "id": "perdo-limen",
-  "technique": "perdo",
-  "form": "limen",
-  "classicalLabels": [
-   "abjuration"
-  ],
-  "nodes": [
-   "pl-fray-the-edge",
-   "pl-unhinge",
-   "pl-the-open-wound",
-   "pl-nothing-holds",
-   "pl-the-door-that-was-never-there",
-   "pl-the-severed-house",
-   "pl-the-shutting-of-every-way"
-  ],
-  "v1": true
- },
- {
-  "id": "perdo-nomen",
-  "technique": "perdo",
-  "form": "nomen",
-  "classicalLabels": [],
-  "nodes": [
-   "pn-mispronounce",
-   "pn-shed-the-use-name",
-   "pn-unsay-the-name",
-   "pn-the-nameless",
-   "pn-the-name-you-gave-up",
-   "pn-the-unlisted",
-   "pn-the-erasure-of-a-lineage"
-  ],
-  "v1": true
- },
- {
-  "id": "rego-animal",
-  "technique": "rego",
-  "form": "animal",
-  "classicalLabels": [],
-  "nodes": [
-   "ran-the-quiet-halter",
-   "ran-drive-the-herd",
-   "ran-the-borrowed-eye",
-   "ran-bring-the-pack-to-heel"
-  ]
- },
- {
-  "id": "rego-aquam",
-  "technique": "rego",
-  "form": "aquam",
-  "classicalLabels": [],
-  "nodes": [
-   "raq-turn-the-channel",
-   "raq-raise-the-weir",
-   "raq-stand-the-water-off",
-   "raq-the-held-breath",
-   "raq-shut-the-harbour-mouth"
-  ]
- },
- {
-  "id": "rego-auram",
-  "technique": "rego",
-  "form": "auram",
-  "classicalLabels": [],
-  "nodes": [
-   "rau-set-the-wind",
-   "rau-step-on-the-air",
-   "rau-turn-the-storm-aside",
-   "rau-the-held-gale"
-  ]
- },
- {
-  "id": "rego-corpus",
-  "technique": "rego",
-  "form": "corpus",
-  "classicalLabels": [
-   "necromancy"
-  ],
-  "nodes": [
-   "rc-still-the-limb",
-   "rc-the-steady-hand",
-   "rc-puppet-flesh",
-   "rc-the-lengthened-term",
-   "rc-the-unclaimed-body"
-  ]
- },
- {
-  "id": "rego-herbam",
-  "technique": "rego",
-  "form": "herbam",
-  "classicalLabels": [],
-  "nodes": [
-   "rh-set-the-graft",
-   "rh-the-obedient-coppice",
-   "rh-close-the-hedge",
-   "rh-the-standing-timber"
-  ]
- },
- {
-  "id": "rego-ignem",
-  "technique": "rego",
-  "form": "ignem",
-  "classicalLabels": [],
-  "nodes": [
-   "rig-bank-the-forge",
-   "rig-hold-the-fire-off",
-   "rig-drive-the-flame",
-   "rig-the-walled-fire",
-   "rig-the-kept-fire"
-  ]
- },
- {
-  "id": "rego-imaginem",
-  "technique": "rego",
-  "form": "imaginem",
-  "classicalLabels": [],
-  "nodes": [
-   "rim-hold-the-likeness",
-   "rim-the-turned-glance",
-   "rim-show-the-working",
-   "rim-the-standing-demonstration"
-  ]
- },
- {
-  "id": "rego-mentem",
-  "technique": "rego",
-  "form": "mentem",
-  "classicalLabels": [
-   "enchantment"
-  ],
-  "nodes": [
-   "rm-hold-the-attention",
-   "rm-the-patient-lesson",
-   "rm-kindle-devotion",
-   "rm-the-shared-mind",
-   "rm-the-standing-consensus",
-   "rm-the-standing-curriculum",
-   "rm-the-faculty-that-thinks-in-shifts",
-   "rm-the-tenured-mind"
-  ],
-  "v1": true
- },
- {
-  "id": "rego-terram",
-  "technique": "rego",
-  "form": "terram",
-  "classicalLabels": [],
-  "nodes": [
-   "rt-set-the-stone",
-   "rt-raise-the-course",
-   "rt-quarry-without-hands",
-   "rt-the-vaulted-hall",
-   "rt-the-quarry-that-answers",
-   "rt-the-hall-that-builds-itself",
-   "rt-the-foundation-under-everything"
-  ],
-  "v1": true
- },
- {
-  "id": "rego-vim",
-  "technique": "rego",
-  "form": "vim",
-  "classicalLabels": [
-   "abjuration"
-  ],
-  "nodes": [
-   "rv-steady-the-working",
-   "rv-turn-the-casting",
-   "rv-the-working-kept-in-iron",
-   "rv-forbid-the-casting",
-   "rv-the-standing-prohibition"
-  ]
- },
- {
-  "id": "rego-umbra",
-  "technique": "rego",
-  "form": "umbra",
-  "classicalLabels": [],
-  "nodes": [
-   "ru-hold-the-shadow-still",
-   "ru-the-lent-shadow",
-   "ru-step-by-shadow",
-   "ru-the-held-dark"
-  ]
- },
- {
-  "id": "rego-fatum",
-  "technique": "rego",
-  "form": "fatum",
-  "classicalLabels": [],
-  "nodes": [
-   "rf-hold-the-lot",
-   "rf-the-kept-oath",
-   "rf-turn-the-ill-hour",
-   "rf-the-appointed-hour",
-   "rf-the-settled-question"
-  ]
- },
- {
-  "id": "rego-limen",
-  "technique": "rego",
-  "form": "limen",
-  "classicalLabels": [
-   "abjuration"
-  ],
-  "nodes": [
-   "rl-hold-the-door",
-   "rl-step-across",
-   "rl-seal-the-way",
-   "rl-open-the-portal",
-   "rl-the-standing-gate",
-   "rl-the-corridor-that-is-shorter-inside",
-   "rl-the-crossing-to-a-kindred-house",
-   "rl-the-long-crossing",
-   "rl-the-service-door",
-   "rl-the-door-into-a-universe-that-refuses"
-  ],
-  "v1": true
- },
- {
-  "id": "rego-nomen",
-  "technique": "rego",
-  "form": "nomen",
-  "classicalLabels": [
-   "incantation"
-  ],
-  "nodes": [
-   "rn-call-by-name",
-   "rn-write-the-name-down",
-   "rn-keep-the-name-close",
-   "rn-compel-by-name",
-   "rn-the-bound-servant",
-   "rn-the-thing-called-from-outside",
-   "rn-the-roster",
-   "rn-the-oath-that-holds-the-name",
-   "rn-the-name-shared-by-a-faculty"
-  ],
-  "v1": true
- }
+  {
+    "id": "creo-animal",
+    "technique": "creo",
+    "form": "animal",
+    "classicalLabels": [
+      "conjuration"
+    ],
+    "nodes": [
+      "can-mend-the-beast",
+      "can-quicken-the-herd",
+      "can-call-the-pack",
+      "can-the-fat-year",
+      "can-the-made-beast",
+      "can-the-thing-that-breeds-true"
+    ]
+  },
+  {
+    "id": "creo-aquam",
+    "technique": "creo",
+    "form": "aquam",
+    "classicalLabels": [],
+    "nodes": [
+      "caq-draw-the-sweet-water",
+      "caq-the-unfailing-well",
+      "caq-turn-the-channel",
+      "caq-raise-the-river"
+    ]
+  },
+  {
+    "id": "creo-auram",
+    "technique": "creo",
+    "form": "auram",
+    "classicalLabels": [
+      "evocation"
+    ],
+    "nodes": [
+      "cau-turn-the-wind",
+      "cau-clear-the-sky",
+      "cau-call-the-storm",
+      "cau-the-borrowed-season",
+      "cau-keep-the-sky",
+      "cau-the-weather-that-is-argued-with"
+    ]
+  },
+  {
+    "id": "creo-corpus",
+    "technique": "creo",
+    "form": "corpus",
+    "classicalLabels": [
+      "conjuration",
+      "necromancy"
+    ],
+    "nodes": [
+      "cc-close-the-wound",
+      "cc-the-mended-decade",
+      "cc-quicken-the-cohort",
+      "cc-the-long-tenure",
+      "cc-the-unfinished-death",
+      "cc-the-archivist-that-is-not-a-person"
+    ]
+  },
+  {
+    "id": "creo-herbam",
+    "technique": "creo",
+    "form": "herbam",
+    "classicalLabels": [],
+    "nodes": [
+      "ch-quicken-the-seed",
+      "ch-grow-the-beam",
+      "ch-paper-without-rags",
+      "ch-the-grown-hall",
+      "ch-the-page-that-does-not-take-fire"
+    ]
+  },
+  {
+    "id": "creo-ignem",
+    "technique": "creo",
+    "form": "ignem",
+    "classicalLabels": [
+      "evocation"
+    ],
+    "nodes": [
+      "cig-strike-the-light",
+      "cig-hold-the-temperature",
+      "cig-the-assayers-flame",
+      "cig-the-uncontained-hour",
+      "cig-the-standing-furnace",
+      "cig-the-light-with-no-source",
+      "cig-the-thing-that-is-only-burning"
+    ]
+  },
+  {
+    "id": "creo-imaginem",
+    "technique": "creo",
+    "form": "imaginem",
+    "classicalLabels": [
+      "illusion"
+    ],
+    "nodes": [
+      "cim-cast-the-likeness",
+      "cim-the-shown-interior",
+      "cim-the-absent-scholar",
+      "cim-the-crowded-hall",
+      "cim-the-perfect-forgery",
+      "cim-the-servant-made-of-seeing"
+    ]
+  },
+  {
+    "id": "creo-mentem",
+    "technique": "creo",
+    "form": "mentem",
+    "classicalLabels": [],
+    "nodes": [
+      "cm-kindle-the-question",
+      "cm-the-given-memory",
+      "cm-the-second-attention",
+      "cm-the-made-scholar"
+    ]
+  },
+  {
+    "id": "creo-terram",
+    "technique": "creo",
+    "form": "terram",
+    "classicalLabels": [
+      "conjuration"
+    ],
+    "nodes": [
+      "ct-make-the-brick",
+      "ct-the-poured-wall",
+      "ct-the-conjured-vein",
+      "ct-the-raised-bastion",
+      "ct-the-body-of-quarried-stone"
+    ]
+  },
+  {
+    "id": "creo-vim",
+    "technique": "creo",
+    "form": "vim",
+    "classicalLabels": [],
+    "nodes": [
+      "cv-kindle-the-aura",
+      "cv-feed-the-working",
+      "cv-the-standing-aura",
+      "cv-the-warded-precinct",
+      "cv-the-made-vis",
+      "cv-the-twelve-handed-working",
+      "cv-the-thing-made-of-raw-magic"
+    ]
+  },
+  {
+    "id": "creo-umbra",
+    "technique": "creo",
+    "form": "umbra",
+    "classicalLabels": [],
+    "nodes": [
+      "cu-cast-the-shadow",
+      "cu-the-lengthened-dusk",
+      "cu-the-kept-shadow",
+      "cu-the-unlit-hall",
+      "cu-the-shadow-with-no-body"
+    ]
+  },
+  {
+    "id": "creo-fatum",
+    "technique": "creo",
+    "form": "fatum",
+    "classicalLabels": [],
+    "nodes": [
+      "cf-make-the-small-luck",
+      "cf-the-promised-year",
+      "cf-the-fated-hand",
+      "cf-write-the-ending",
+      "cf-the-given-destiny",
+      "cf-the-servant-of-a-later-hour"
+    ]
+  },
+  {
+    "id": "creo-limen",
+    "technique": "creo",
+    "form": "limen",
+    "classicalLabels": [],
+    "nodes": [
+      "cl-set-the-doorstep",
+      "cl-draw-the-circle",
+      "cl-the-made-door",
+      "cl-the-threshold-that-was-always-there",
+      "cl-the-building-with-no-outside"
+    ]
+  },
+  {
+    "id": "creo-nomen",
+    "technique": "creo",
+    "form": "nomen",
+    "classicalLabels": [],
+    "nodes": [
+      "cn-give-the-use-name",
+      "cn-name-the-unnamed",
+      "cn-the-name-that-teaches",
+      "cn-the-second-name"
+    ]
+  },
+  {
+    "id": "intellego-animal",
+    "technique": "intellego",
+    "form": "animal",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "ian-cut-the-sign",
+      "ian-number-the-herd",
+      "ian-chart-the-migration",
+      "ian-the-beasts-own-eye"
+    ]
+  },
+  {
+    "id": "intellego-aquam",
+    "technique": "intellego",
+    "form": "aquam",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "iaq-sound-the-well",
+      "iaq-sip-the-standing-pool",
+      "iaq-trace-the-current",
+      "iaq-fathom-the-watershed",
+      "iaq-the-draught-of-common-knowledge"
+    ]
+  },
+  {
+    "id": "intellego-auram",
+    "technique": "intellego",
+    "form": "auram",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "iau-the-ache-before-rain",
+      "iau-gauge-the-winds-road",
+      "iau-reckon-the-season",
+      "iau-the-lightnings-chosen-ground"
+    ]
+  },
+  {
+    "id": "intellego-corpus",
+    "technique": "intellego",
+    "form": "corpus",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "ic-take-the-pulse",
+      "ic-sift-the-humours",
+      "ic-listen-at-the-ribs",
+      "ic-tell-the-hour-of-a-body"
+    ]
+  },
+  {
+    "id": "intellego-herbam",
+    "technique": "intellego",
+    "form": "herbam",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "ih-sight-the-blight",
+      "ih-question-the-orchard",
+      "ih-pick-out-the-simple",
+      "ih-the-root-beneath-the-root"
+    ]
+  },
+  {
+    "id": "intellego-ignem",
+    "technique": "intellego",
+    "form": "ignem",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "iig-judge-the-kiln",
+      "iig-the-colour-of-ready-iron",
+      "iig-scry-the-coals",
+      "iig-where-the-fire-will-go"
+    ]
+  },
+  {
+    "id": "intellego-imaginem",
+    "technique": "intellego",
+    "form": "imaginem",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "iim-catch-the-painted-thing",
+      "iim-watch-the-light-lie",
+      "iim-the-room-you-are-not-in",
+      "iim-nothing-painted-passes"
+    ]
+  },
+  {
+    "id": "intellego-mentem",
+    "technique": "intellego",
+    "form": "mentem",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "im-weigh-the-attention",
+      "im-follow-the-thought",
+      "im-read-the-surface",
+      "im-open-the-locked-room",
+      "im-the-one-attention",
+      "im-the-argument-in-the-room",
+      "im-the-reading-that-reads-back",
+      "im-the-index-of-everyone",
+      "im-what-the-dead-were-working-on"
+    ],
+    "v1": true
+  },
+  {
+    "id": "intellego-terram",
+    "technique": "intellego",
+    "form": "terram",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "it-taste-the-soil",
+      "it-survey-the-strata",
+      "it-find-the-deep-seam",
+      "it-read-the-fault",
+      "it-the-long-survey",
+      "it-the-weight-of-the-hill",
+      "it-the-stone-that-remembers-the-hand",
+      "it-the-map-that-is-the-country"
+    ],
+    "v1": true
+  },
+  {
+    "id": "intellego-vim",
+    "technique": "intellego",
+    "form": "vim",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "iv-feel-the-air-go-tight",
+      "iv-price-the-working",
+      "iv-the-residue-in-the-room",
+      "iv-know-the-hand-that-cast-it"
+    ]
+  },
+  {
+    "id": "intellego-umbra",
+    "technique": "intellego",
+    "form": "umbra",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "iu-the-second-shadow",
+      "iu-what-the-shadow-remembers",
+      "iu-look-along-the-shadow",
+      "iu-the-unlit-line",
+      "iu-the-shadow-before-the-thing"
+    ]
+  },
+  {
+    "id": "intellego-fatum",
+    "technique": "intellego",
+    "form": "fatum",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "if-cast-the-lots",
+      "if-the-omen-and-the-coincidence",
+      "if-the-fork-seen-from-above",
+      "if-the-appointed-hour",
+      "if-the-thread-fate-set-down"
+    ]
+  },
+  {
+    "id": "intellego-limen",
+    "technique": "intellego",
+    "form": "limen",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "il-sense-the-seam",
+      "il-count-the-doors",
+      "il-read-the-binding",
+      "il-stand-in-the-doorway",
+      "il-the-plan-that-holds-the-whole-building",
+      "il-the-near-shore",
+      "il-the-far-and-unlike",
+      "il-the-tally-of-ways-out",
+      "il-the-shape-of-the-hole-we-are-in"
+    ],
+    "v1": true
+  },
+  {
+    "id": "intellego-nomen",
+    "technique": "intellego",
+    "form": "nomen",
+    "classicalLabels": [
+      "divination"
+    ],
+    "nodes": [
+      "in-hear-the-name-spoken",
+      "in-spell-the-lesser-name",
+      "in-derive-the-true-name",
+      "in-catalogue-of-names",
+      "in-the-name-still-being-spelled",
+      "in-the-concordance",
+      "in-the-name-of-the-universe",
+      "in-the-name-not-yet-given"
+    ],
+    "v1": true
+  },
+  {
+    "id": "muto-animal",
+    "technique": "muto",
+    "form": "animal",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "ma-turn-the-coat",
+      "ma-the-willing-ox",
+      "ma-the-changed-kennel",
+      "ma-what-the-beast-remembers"
+    ]
+  },
+  {
+    "id": "muto-aquam",
+    "technique": "muto",
+    "form": "aquam",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "maq-sweeten-the-cistern",
+      "maq-thicken-the-ford",
+      "maq-the-standing-river",
+      "maq-the-river-remembers-salt"
+    ]
+  },
+  {
+    "id": "muto-auram",
+    "technique": "muto",
+    "form": "auram",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mau-turn-the-wind",
+      "mau-the-mild-season",
+      "mau-the-air-that-carries-nothing",
+      "mau-the-storm-turned-inward"
+    ]
+  },
+  {
+    "id": "muto-corpus",
+    "technique": "muto",
+    "form": "corpus",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mc-borrowed-hands",
+      "mc-the-body-for-the-work",
+      "mc-wear-another-face",
+      "mc-the-long-body",
+      "mc-the-shape-that-holds",
+      "mc-the-long-now"
+    ]
+  },
+  {
+    "id": "muto-herbam",
+    "technique": "muto",
+    "form": "herbam",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mh-season-the-green-wood",
+      "mh-the-second-harvest",
+      "mh-the-grown-beam",
+      "mh-the-thicket-that-was-a-road"
+    ]
+  },
+  {
+    "id": "muto-ignem",
+    "technique": "muto",
+    "form": "ignem",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mi-bank-the-forge",
+      "mi-the-cold-flame",
+      "mi-teach-the-fire-what-to-eat",
+      "mi-the-heat-that-was-a-hearth"
+    ]
+  },
+  {
+    "id": "muto-imaginem",
+    "technique": "muto",
+    "form": "imaginem",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mim-turn-the-diagram",
+      "mim-the-lecture-made-visible",
+      "mim-wear-the-room",
+      "mim-the-image-that-argues-back",
+      "mim-the-universe-as-it-is-told"
+    ]
+  },
+  {
+    "id": "muto-mentem",
+    "technique": "muto",
+    "form": "mentem",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mm-turn-the-difficulty",
+      "mm-the-changed-appetite",
+      "mm-translate-the-expert",
+      "mm-the-mind-made-a-library",
+      "mm-the-mind-that-holds-a-civilization"
+    ]
+  },
+  {
+    "id": "muto-terram",
+    "technique": "muto",
+    "form": "terram",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mt-soften-the-stone",
+      "mt-turn-the-poor-ore",
+      "mt-the-stone-that-was-sand",
+      "mt-turn-the-ground-under-them",
+      "mt-the-ore-that-was-never-mined"
+    ]
+  },
+  {
+    "id": "muto-vim",
+    "technique": "muto",
+    "form": "vim",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mv-turn-the-working",
+      "mv-convert-the-form",
+      "mv-turn-the-incoming",
+      "mv-the-second-tradition",
+      "mv-the-common-root"
+    ]
+  },
+  {
+    "id": "muto-umbra",
+    "technique": "muto",
+    "form": "umbra",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mu-turn-the-shadow",
+      "mu-the-shadow-of-something-else",
+      "mu-give-the-shade-weight",
+      "mu-trade-shadows",
+      "mu-the-servant-of-cast-shade"
+    ]
+  },
+  {
+    "id": "muto-fatum",
+    "technique": "muto",
+    "form": "fatum",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mf-turn-the-small-luck",
+      "mf-change-the-debt",
+      "mf-the-later-appointment",
+      "mf-divide-it-among-the-heirs",
+      "mf-the-fate-that-was-yours",
+      "mf-the-material-of-what-nearly-happened"
+    ]
+  },
+  {
+    "id": "muto-limen",
+    "technique": "muto",
+    "form": "limen",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "ml-change-what-the-wall-means",
+      "ml-the-door-that-was-a-window",
+      "ml-which-side-the-courtyard-is-on",
+      "ml-the-seam-made-a-hinge",
+      "ml-the-hall-larger-than-its-walls"
+    ]
+  },
+  {
+    "id": "muto-nomen",
+    "technique": "muto",
+    "form": "nomen",
+    "classicalLabels": [
+      "transmutation"
+    ],
+    "nodes": [
+      "mn-alter-one-letter",
+      "mn-lend-the-name",
+      "mn-call-it-iron-until-it-is",
+      "mn-trade-true-names",
+      "mn-the-second-true-name",
+      "mn-the-substance-of-the-word"
+    ]
+  },
+  {
+    "id": "perdo-animal",
+    "technique": "perdo",
+    "form": "animal",
+    "classicalLabels": [],
+    "nodes": [
+      "pan-founder-the-horse",
+      "pan-nothing-takes-the-scent",
+      "pan-empty-the-pasture",
+      "pan-nothing-answers-the-horn"
+    ]
+  },
+  {
+    "id": "perdo-aquam",
+    "technique": "perdo",
+    "form": "aquam",
+    "classicalLabels": [],
+    "nodes": [
+      "paq-thirst",
+      "paq-unwrite",
+      "paq-the-dry-season",
+      "paq-leave-them-the-salt"
+    ]
+  },
+  {
+    "id": "perdo-auram",
+    "technique": "perdo",
+    "form": "auram",
+    "classicalLabels": [],
+    "nodes": [
+      "pau-take-the-breath",
+      "pau-unmake-the-gale",
+      "pau-the-airless-room",
+      "pau-the-sky-withdraws"
+    ]
+  },
+  {
+    "id": "perdo-corpus",
+    "technique": "perdo",
+    "form": "corpus",
+    "classicalLabels": [],
+    "nodes": [
+      "pc-wither-the-hand",
+      "pc-the-long-fever",
+      "pc-take-the-years",
+      "pc-the-hand-that-wrote-it"
+    ]
+  },
+  {
+    "id": "perdo-herbam",
+    "technique": "perdo",
+    "form": "herbam",
+    "classicalLabels": [],
+    "nodes": [
+      "ph-wither-the-row",
+      "ph-take-the-haft",
+      "ph-the-failed-harvest",
+      "ph-the-shelves-give-way",
+      "ph-the-ledger-fire"
+    ]
+  },
+  {
+    "id": "perdo-ignem",
+    "technique": "perdo",
+    "form": "ignem",
+    "classicalLabels": [],
+    "nodes": [
+      "pig-snuff",
+      "pig-take-the-warmth",
+      "pig-the-unburnt-library",
+      "pig-nothing-will-catch"
+    ]
+  },
+  {
+    "id": "perdo-imaginem",
+    "technique": "perdo",
+    "form": "imaginem",
+    "classicalLabels": [],
+    "nodes": [
+      "pim-take-the-likeness",
+      "pim-the-quiet-working",
+      "pim-unmake-the-demonstration",
+      "pim-no-one-can-describe-it"
+    ]
+  },
+  {
+    "id": "perdo-mentem",
+    "technique": "perdo",
+    "form": "mentem",
+    "classicalLabels": [],
+    "nodes": [
+      "pm-blunt-the-edge",
+      "pm-the-misplaced-hour",
+      "pm-scatter-the-lesson",
+      "pm-unmake-the-mind",
+      "pm-the-empty-room",
+      "pm-the-broken-consensus",
+      "pm-the-argument-you-cannot-win",
+      "pm-the-forgetting-of-a-generation"
+    ],
+    "v1": true
+  },
+  {
+    "id": "perdo-terram",
+    "technique": "perdo",
+    "form": "terram",
+    "classicalLabels": [],
+    "nodes": [
+      "pt-crumble",
+      "pt-open-the-ground",
+      "pt-pull-down-the-arch",
+      "pt-the-swallowed-hall",
+      "pt-the-unquarried",
+      "pt-the-hall-that-was-never-built",
+      "pt-the-country-put-back"
+    ],
+    "v1": true
+  },
+  {
+    "id": "perdo-vim",
+    "technique": "perdo",
+    "form": "vim",
+    "classicalLabels": [
+      "abjuration"
+    ],
+    "nodes": [
+      "pv-let-it-lapse",
+      "pv-the-unfinished-sentence",
+      "pv-where-nothing-takes",
+      "pv-the-ash-of-the-art"
+    ]
+  },
+  {
+    "id": "perdo-umbra",
+    "technique": "perdo",
+    "form": "umbra",
+    "classicalLabels": [],
+    "nodes": [
+      "pu-thin-the-shade",
+      "pu-lay-the-shade",
+      "pu-nothing-casts-here",
+      "pu-make-sure"
+    ]
+  },
+  {
+    "id": "perdo-fatum",
+    "technique": "perdo",
+    "form": "fatum",
+    "classicalLabels": [],
+    "nodes": [
+      "pf-spoil-the-omen",
+      "pf-take-the-luck",
+      "pf-nothing-is-owed",
+      "pf-where-nothing-turns-out",
+      "pf-the-unmade-discovery"
+    ]
+  },
+  {
+    "id": "perdo-limen",
+    "technique": "perdo",
+    "form": "limen",
+    "classicalLabels": [
+      "abjuration"
+    ],
+    "nodes": [
+      "pl-fray-the-edge",
+      "pl-unhinge",
+      "pl-the-open-wound",
+      "pl-nothing-holds",
+      "pl-the-door-that-was-never-there",
+      "pl-the-severed-house",
+      "pl-the-shutting-of-every-way"
+    ],
+    "v1": true
+  },
+  {
+    "id": "perdo-nomen",
+    "technique": "perdo",
+    "form": "nomen",
+    "classicalLabels": [],
+    "nodes": [
+      "pn-mispronounce",
+      "pn-shed-the-use-name",
+      "pn-unsay-the-name",
+      "pn-the-nameless",
+      "pn-the-name-you-gave-up",
+      "pn-the-unlisted",
+      "pn-the-erasure-of-a-lineage"
+    ],
+    "v1": true
+  },
+  {
+    "id": "rego-animal",
+    "technique": "rego",
+    "form": "animal",
+    "classicalLabels": [],
+    "nodes": [
+      "ran-the-quiet-halter",
+      "ran-drive-the-herd",
+      "ran-the-borrowed-eye",
+      "ran-bring-the-pack-to-heel"
+    ]
+  },
+  {
+    "id": "rego-aquam",
+    "technique": "rego",
+    "form": "aquam",
+    "classicalLabels": [],
+    "nodes": [
+      "raq-turn-the-channel",
+      "raq-raise-the-weir",
+      "raq-stand-the-water-off",
+      "raq-the-held-breath",
+      "raq-shut-the-harbour-mouth"
+    ]
+  },
+  {
+    "id": "rego-auram",
+    "technique": "rego",
+    "form": "auram",
+    "classicalLabels": [],
+    "nodes": [
+      "rau-set-the-wind",
+      "rau-step-on-the-air",
+      "rau-turn-the-storm-aside",
+      "rau-the-held-gale"
+    ]
+  },
+  {
+    "id": "rego-corpus",
+    "technique": "rego",
+    "form": "corpus",
+    "classicalLabels": [
+      "necromancy"
+    ],
+    "nodes": [
+      "rc-still-the-limb",
+      "rc-the-steady-hand",
+      "rc-puppet-flesh",
+      "rc-the-lengthened-term",
+      "rc-the-unclaimed-body"
+    ]
+  },
+  {
+    "id": "rego-herbam",
+    "technique": "rego",
+    "form": "herbam",
+    "classicalLabels": [],
+    "nodes": [
+      "rh-set-the-graft",
+      "rh-the-obedient-coppice",
+      "rh-close-the-hedge",
+      "rh-the-standing-timber"
+    ]
+  },
+  {
+    "id": "rego-ignem",
+    "technique": "rego",
+    "form": "ignem",
+    "classicalLabels": [],
+    "nodes": [
+      "rig-bank-the-forge",
+      "rig-hold-the-fire-off",
+      "rig-drive-the-flame",
+      "rig-the-walled-fire",
+      "rig-the-kept-fire"
+    ]
+  },
+  {
+    "id": "rego-imaginem",
+    "technique": "rego",
+    "form": "imaginem",
+    "classicalLabels": [],
+    "nodes": [
+      "rim-hold-the-likeness",
+      "rim-the-turned-glance",
+      "rim-show-the-working",
+      "rim-the-standing-demonstration"
+    ]
+  },
+  {
+    "id": "rego-mentem",
+    "technique": "rego",
+    "form": "mentem",
+    "classicalLabels": [
+      "enchantment"
+    ],
+    "nodes": [
+      "rm-hold-the-attention",
+      "rm-the-patient-lesson",
+      "rm-kindle-devotion",
+      "rm-the-shared-mind",
+      "rm-the-standing-consensus",
+      "rm-the-standing-curriculum",
+      "rm-the-faculty-that-thinks-in-shifts",
+      "rm-the-tenured-mind"
+    ],
+    "v1": true
+  },
+  {
+    "id": "rego-terram",
+    "technique": "rego",
+    "form": "terram",
+    "classicalLabels": [],
+    "nodes": [
+      "rt-set-the-stone",
+      "rt-raise-the-course",
+      "rt-quarry-without-hands",
+      "rt-the-vaulted-hall",
+      "rt-the-quarry-that-answers",
+      "rt-the-hall-that-builds-itself",
+      "rt-the-foundation-under-everything"
+    ],
+    "v1": true
+  },
+  {
+    "id": "rego-vim",
+    "technique": "rego",
+    "form": "vim",
+    "classicalLabels": [
+      "abjuration"
+    ],
+    "nodes": [
+      "rv-steady-the-working",
+      "rv-turn-the-casting",
+      "rv-the-working-kept-in-iron",
+      "rv-forbid-the-casting",
+      "rv-the-standing-prohibition"
+    ]
+  },
+  {
+    "id": "rego-umbra",
+    "technique": "rego",
+    "form": "umbra",
+    "classicalLabels": [],
+    "nodes": [
+      "ru-hold-the-shadow-still",
+      "ru-the-lent-shadow",
+      "ru-step-by-shadow",
+      "ru-the-held-dark"
+    ]
+  },
+  {
+    "id": "rego-fatum",
+    "technique": "rego",
+    "form": "fatum",
+    "classicalLabels": [],
+    "nodes": [
+      "rf-hold-the-lot",
+      "rf-the-kept-oath",
+      "rf-turn-the-ill-hour",
+      "rf-the-appointed-hour",
+      "rf-the-settled-question"
+    ]
+  },
+  {
+    "id": "rego-limen",
+    "technique": "rego",
+    "form": "limen",
+    "classicalLabels": [
+      "abjuration"
+    ],
+    "nodes": [
+      "rl-hold-the-door",
+      "rl-step-across",
+      "rl-seal-the-way",
+      "rl-open-the-portal",
+      "rl-the-standing-gate",
+      "rl-the-corridor-that-is-shorter-inside",
+      "rl-the-crossing-to-a-kindred-house",
+      "rl-the-long-crossing",
+      "rl-the-service-door",
+      "rl-the-door-into-a-universe-that-refuses"
+    ],
+    "v1": true
+  },
+  {
+    "id": "rego-nomen",
+    "technique": "rego",
+    "form": "nomen",
+    "classicalLabels": [
+      "incantation"
+    ],
+    "nodes": [
+      "rn-call-by-name",
+      "rn-write-the-name-down",
+      "rn-keep-the-name-close",
+      "rn-compel-by-name",
+      "rn-the-bound-servant",
+      "rn-the-thing-called-from-outside",
+      "rn-the-roster",
+      "rn-the-oath-that-holds-the-name",
+      "rn-the-name-shared-by-a-faculty"
+    ],
+    "v1": true
+  }
 ]
