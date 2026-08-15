@@ -232,9 +232,9 @@ untuned and it is measurably in the right region rather than argued into it.
 
 ### Human, `depthCeiling` 4 — the asymmetry, reported because it is inconvenient
 
-Eight of twelve runs completed before the machine budget ran out; the lift and no-lift arms are
-**byte-identical over all eight** (52, 53, 50, 50, 0, 0, 50, 54 nodes; deepest tier 4 throughout,
-two collapses to zero). **The lift never fires for a human universe in these runs.**
+All twelve runs completed and the lift and no-lift arms are **byte-identical across all twelve**
+(52, 53, 50, 50, 0, 0, 50, 54, 53, 57, 49, 53 nodes; deepest tier 4 throughout, two collapses to
+zero). **The lift never fires for a human universe.**
 
 So the honest statement of the ruling is narrower than the one the design wanted:
 
@@ -243,13 +243,30 @@ So the honest statement of the ruling is narrower than the one the design wanted
 > a **human** civilization specifically can reach it. Gnome climbs the ladder and human does not, at
 > this threshold, in this horizon, with this content.
 
-Two candidate causes, and they are separable by measurement rather than by argument. Gnome has the
-highest curiosity in the table and human the lowest of the two ceiling-4 species, so gnome researches
-tier-4 breadth faster and fills the shelf sooner; and human runs carry two total collapses to zero
-nodes, which is a population failure rather than a knowledge one. Neither is a fact about the lift.
-**Whether the rung should be lowered, or the horizon lengthened, or human's traits revisited, is an
-author decision** — and it is a tuning decision, not a design one, because the mechanism demonstrably
-works on the species next to it.
+**And the cause is not the threshold.** `shelf-probe.mjs` on a human universe, one replicate at each
+starting position:
+
+```
+cell 0   libraries: 0   shelf: [0,0,0,0,0,0,0]
+cell 3   libraries: 0   shelf: [0,0,0,0,0,0,0]
+```
+
+**A human universe builds no library at all, at either starting position, in two hundred years.**
+Not a shallow shelf that misses the rung by a book — no institution. Gnome's rich start builds one
+(`[3,11,11,19,6,0,0]`) and gnome's sparse start does not either.
+
+That kills the obvious tuning response before anyone spends a day on it: **lowering
+`DEPTH_LIFT_NODES_REQUIRED` would change nothing for humans**, because the denominator is zero. The
+blocker is upstream of the lift and upstream of `depthCeiling` — it is that founding a university
+with a library is rare, starting-position-dependent, and apparently out of reach for the slower
+ceiling-4 species inside the horizon.
+
+So the author decision is not "what should the rung be." It is:
+
+> **Why does a human universe never build a college?** Until that is answered, *every* institutional
+> mechanic — this lift, `ages-of-magic` §2's throughput thesis, vision §6a's capital loop — is
+> switched off for half the species table by something none of them control. That is a bigger finding
+> than the lift and this branch did not set out to find it.
 
 ### What this does to W15's criterion 4
 
@@ -287,8 +304,38 @@ asked for.
 set is negative.** A node cannot express a cost, a drain, a foreclosure or a tax — only a benefit.
 
 Of the 34 nodes authored on this branch, **24 were written with an opposing term in their effect
-array and 26 of those terms had to be deleted to pass validation** (`w18-dropped.txt` on the
-measurement worktree lists each). The Shutting of Every Way seals a universe against raids at the
+array and 26 of those terms had to be deleted to pass validation.** Every one, so that the gloss can
+be read against what the effect array does *not* say:
+
+| node | opposing term that could not be authored |
+|---|---|
+| `im-the-index-of-everyone` | `teach-rate -256 @universe` |
+| `it-the-stone-that-remembers-the-hand` | `concealment -256 @universe` |
+| `it-the-map-that-is-the-country` | `scribe-rate -512 @universe` |
+| `il-the-shape-of-the-hole-we-are-in` | `worship-yield -512 @universe` |
+| `in-the-name-of-the-universe` | `ward -256 @side` |
+| `in-the-name-not-yet-given` | `lifespan -512 @self` |
+| `pm-the-argument-you-cannot-win` | `teach-rate -1024 @single` |
+| `pm-the-forgetting-of-a-generation` | `teach-rate -1024 @side` |
+| `pt-the-unquarried` | `resource-yield -512 @universe` |
+| `pt-the-hall-that-was-never-built` | `build-rate -768 @universe` |
+| `pt-the-country-put-back` | `build-rate -1024 @universe` |
+| `pl-the-door-that-was-never-there` | `portal -1536 @side`, `knowledge-steal -512 @universe` |
+| `pl-the-severed-house` | `resource-yield -1024 @universe` |
+| `pl-the-shutting-of-every-way` | `portal -3072 @side`, `research-rate -768 @universe` |
+| `pn-the-unlisted` | `knowledge-steal -512 @universe` |
+| `pn-the-erasure-of-a-lineage` | `teach-rate -1536 @side` |
+| `rm-the-standing-curriculum` | `research-rate -256 @universe` |
+| `rm-the-faculty-that-thinks-in-shifts` | `lifespan -256 @side` |
+| `rm-the-tenured-mind` | `research-rate -768 @universe` |
+| `rt-the-hall-that-builds-itself` | `resource-yield -256 @universe` |
+| `rl-the-service-door` | `ward -256 @side` |
+| `rl-the-door-into-a-universe-that-refuses` | `ward -768 @self` |
+| `rn-the-oath-that-holds-the-name` | `knowledge-steal -1024 @universe` |
+| `rn-the-name-shared-by-a-faculty` | `knowledge-steal -1536 @universe` |
+
+Read the right-hand column as the design and the shipped `effects` as an approximation of its
+left-hand half only. The Shutting of Every Way seals a universe against raids at the
 price of `portal −3072` and `research-rate −768`; what ships is `ward 2560`. The opposing term
 survives only in the gloss.
 
