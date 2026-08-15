@@ -47,7 +47,7 @@ import {
 } from '@mm/state';
 import { MASTERY_ACTIVATION_THRESHOLD } from '@mm/rules-magic';
 
-import { settleSustainedWorkings } from '../../src/index.js';
+import { settleSustainedWorkings, universeEconomyBonuses, universeEffectIndex } from '../../src/index.js';
 import { catalogAndCells, registry } from './world-fixtures.js';
 
 function permissiveRuleset(): Ruleset {
@@ -270,5 +270,51 @@ describe('nodes with no condition', () => {
     expect(settled.stateOf(plain.contentId)).toBe('holding');
     expect(settled.states.has(plain.contentId)).toBe(false);
     expect(collectRecords(state, SUSTAINED_WORKING)).toEqual([]);
+  });
+});
+
+describe('the wire to the economy', () => {
+  it('withholds a lapsed working\'s yield and pays a holding one', () => {
+    // The end-to-end claim, and the one the balance gates cannot make: the
+    // shipped gates measure knowledge and population, and both sustained nodes
+    // carry economic primitives, so a gate delta of zero says nothing either
+    // way about whether the gate bites. This says it directly.
+    const node = extinguishable();
+    const index = universeEffectIndex(registry());
+    const cells = catalogAndCells().cells;
+
+    const holdingState = bareState(21);
+    hold(holdingState, node.contentId, 1);
+    const holding = settleSustainedWorkings(holdingState, 5, deps());
+    expect(holding.stateOf(node.contentId)).toBe('holding');
+    const paid = universeEconomyBonuses(holdingState, {
+      index,
+      cells,
+      ruleset: permissiveRuleset(),
+      sustain: holding,
+    });
+    expect(paid.contributingNodes).toBeGreaterThan(0);
+
+    // The same universe, one tick after the last holder died. The instance is
+    // gone, so this is really a statement about the *next* mage to learn it.
+    const outState = bareState(22);
+    hold(outState, node.contentId, 1);
+    settleSustainedWorkings(outState, 5, deps());
+    for (const entry of collectRecords(outState, KNOWLEDGE_INSTANCE)) {
+      outState.entities.destroy(entry.handle);
+    }
+    settleSustainedWorkings(outState, 6, deps());
+    hold(outState, node.contentId, 2);
+    const relearned = settleSustainedWorkings(outState, 7, deps());
+    expect(relearned.stateOf(node.contentId)).toBe('extinguished');
+
+    const withheld = universeEconomyBonuses(outState, {
+      index,
+      cells,
+      ruleset: permissiveRuleset(),
+      sustain: relearned,
+    });
+    expect(withheld.contributingNodes).toBe(0);
+    expect(withheld.buildRate).toEqual([]);
   });
 });
