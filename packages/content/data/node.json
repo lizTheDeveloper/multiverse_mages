@@ -9236,15 +9236,15 @@
   "rediscoveryMultiplier": 8192,
   "effects": [
    {
-    "primitive": "portal",
-    "magnitude": 1024,
-    "target": "universe",
-    "durationTicks": 0
-   },
-   {
     "primitive": "ward",
     "magnitude": 768,
     "target": "side",
+    "durationTicks": 0
+   },
+   {
+    "primitive": "research-rate",
+    "magnitude": 512,
+    "target": "universe",
     "durationTicks": 0
    }
   ],
@@ -9273,7 +9273,7 @@
     "durationTicks": 0
    },
    {
-    "primitive": "fertility",
+    "primitive": "research-rate",
     "magnitude": 256,
     "target": "universe",
     "durationTicks": 0
@@ -9702,14 +9702,14 @@
   "rediscoveryMultiplier": 8192,
   "effects": [
    {
-    "primitive": "lifespan",
-    "magnitude": 3072,
-    "target": "single",
+    "primitive": "teach-rate",
+    "magnitude": 2048,
+    "target": "universe",
     "durationTicks": 0
    },
    {
-    "primitive": "teach-rate",
-    "magnitude": 1536,
+    "primitive": "research-rate",
+    "magnitude": 1024,
     "target": "universe",
     "durationTicks": 0
    }

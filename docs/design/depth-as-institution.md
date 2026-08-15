@@ -308,3 +308,31 @@ negative magnitudes is a schema change with real consequences for `stackMagnitud
 - **That the 34 nodes should be in the v1 subset.** They are, because that is where a sweep can see
   them. Whether the released v1 subset grows is a release-scope decision and it is the author's — the
   same one `deep-magic-set.md` left open for its twelve.
+
+## 8. What `npm run test` says, characterized rather than repaired
+
+**4,320 of 4,340 pass. Twenty fail across ten files and none is a defect in the rules path.**
+`content/deep-magic` already shipped red on sixteen of them for the same reason: a count pin is a
+claim about the shipped content set and this branch moved the content set. Run on this worktree with
+`node_modules` installed.
+
+Three were **real authoring mistakes against documented invariants** and are fixed, not re-pinned:
+`portal` authored outside `rego-limen` (`il-the-shape-of-the-hole-we-are-in`), and the declared v1
+exclusions `fertility` and `lifespan` covered by `in-the-name-still-being-spelled` and
+`rm-the-tenured-mind`. The coverage check caught all three and it was right to.
+
+The rest divide into count pins and two behaviour findings:
+
+| test | pin | status |
+|---|---|---|
+| `shipped-content`, `validation-cli`, `interning`, `primitive-consumption` | 337 nodes, the `contentRevision` digest, the interned integers | 371 and a new digest — re-pin as a reviewed diff |
+| `frontier-scan-window` ×4 | 63 v1 nodes, 5 v1 tier-1 roots | 97 |
+| `castable-nodes` | 59 concealment carriers | moved |
+| `species-versatility` ×2, `species-occupancy` ×3 | the ceiling's bite | **moved further** — this is the deep-magic branch's Finding 1 continuing |
+| `reference-long-run` 9.8 | `grimoires < 4 × libraryDepth` | 152 against a bound of 140. The tripwire that fired at exactly 4.00 on `content/deep-magic` has now been crossed. |
+| **`reference-long-run` 9.5** | *"scribing survives the run"* | **fails with `scribing died of the economy again — vellum ran out, not just food`.** A universe with 97 reachable nodes and a lifted ceiling writes more books than its herds can supply parchment for. That is a **finding about the materials economy**, arriving from the content side, and it is the first time this assertion has failed on vellum rather than food. |
+| **`loss-shock-recovery`** ×2 | five of six species recover from a loss shock; orc among them | **orc no longer recovers.** The species whose ceiling this branch did not move is the one that got worse, which is consistent with a larger content set diluting a fixed throughput and is worth a deliberate look. |
+
+`npm run goldens:regen` was **not** run and must not be. The `sim-core` golden fixtures are built on
+`ACADEMY_WORLD_ID`, a synthetic world in a package with zero dependencies, and are untouched by
+anything here — checked, not assumed.
