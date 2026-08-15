@@ -125,14 +125,44 @@ that reads as live and proves nothing, which is the exact failure
 - **A sustained node carrying an engagement-scale effect.** A roster is a fact about world time.
   `vision.md` §13 records that the first thing to settle about a ritual is whether it is
   raid-scale, world-scale, or both, *"because it decides which clock it runs on"* — and this is
-  how content is stopped from settling it by accident. It also means `rules-raid` needs no wiring
-  and no evaluator: a sustained node's effects are all world-scale, so raid-mode gathering filters
-  them out before the condition is ever reached.
+  how content is stopped from settling it by accident. No caller in `rules-raid` gathers effects
+  today, so no raid path needs an evaluator; if one is ever written, the gate throws loudly rather
+  than guessing, because the condition is asked per instance and *before* the per-effect scale
+  filter. Stating it that way round matters: "raid gathering filters them out first" would be
+  false about this code.
 - **A cell floor larger than the roster it applies to.** N holders cannot span more than N cells,
   so the condition would be unsatisfiable at every roster and the working would read, in play, as
   one that simply never functions.
 - **A cell floor on a roster of one.** A statement about the composition of a group, applied to
   one mage, is a statement about one mage's breadth. §4b's argument is about groups.
+
+### The one place the gate does not reach, stated rather than discovered
+
+The gate lives in `gatherEffects`, and **two world-scale, node-driven consumers never gather.**
+Read on this branch rather than inferred:
+
+- `worship-yield` is spent by `yieldSources` in `packages/coordination/src/god/system.ts`, gated
+  on `knowledge.instanceCount(nodeId) > 0` and nothing else — not location, not mastery, not
+  legality, and not a sustain condition.
+- `portal` is a presence check over living mages' held nodes in
+  `packages/coordination/src/god/interventions.ts`'s `portalPlan`, which applies legality but not
+  a sustain condition.
+
+So a `sustain` block on a `worship-yield` or `portal` node passes the loader — both primitives are
+world-scale — and is then **silently ignored**. That is precisely the failure class the
+`research-rate` finding above describes, rebuilt one layer up, and it is the shape
+`anti-requisites` warned about when it put its own check at `createInstance`: a check that does not
+sit where every path converges is launderable.
+
+Nothing is broken today, because both shipped sustained nodes carry only `build-rate` and
+`resource-yield`, which do gather. `effect-sustain.test.ts` pins that, so the limitation cannot be
+crossed by accident.
+
+**Wiring the god phase is the author's decision, and it is not free.** The settlement runs at
+step 0 of the world phase; the god phase runs elsewhere in the tick, and making worship-yield
+consult a settlement raises an ordering question — does a working that lapses this month stop
+paying favor this month or next — that should be answered with a measurement rather than by
+whoever wires it first.
 
 ### The fifth gate
 
@@ -194,7 +224,7 @@ only content-side diff is one `contentRevision`.
 
 ## What it measured
 
-`npm run verify:nosweeps`: **4,556 passing across 328 files, zero failures.** The control run of
+`npm run verify:nosweeps`: **4,557 passing across 328 files, zero failures.** The control run of
 the same command on `origin/main` in the same worktree was also green, taken before any edit.
 
 ### Every shipped baseline is byte-identical

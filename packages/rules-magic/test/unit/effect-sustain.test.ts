@@ -74,6 +74,28 @@ describe('shipped content proves the sustain vocabulary is live', () => {
     expect(nodes.some((node) => node.record.sustain?.minHolderCells !== undefined)).toBe(true);
   });
 
+  it('declares only primitives whose consumer actually gathers', () => {
+    // The gate lives in `gatherEffects`, and two world-scale, node-driven
+    // consumers do not go through it: `worship-yield` is spent in
+    // `coordination/src/god/system.ts`'s `yieldSources`, gated on
+    // `knowledge.instanceCount(nodeId) > 0` alone, and `portal` is a presence
+    // check over held nodes in `god/interventions.ts`. Read on this branch, not
+    // taken from a document.
+    //
+    // A sustain condition on either would pass the loader — both are
+    // world-scale — and then be silently ignored, which is the "reads as a rule
+    // and behaves as a comment" failure `check:consumption` exists to name. The
+    // limitation is recorded in docs/design/effect-sustain.md and the wiring is
+    // the author's call; this pin is what stops it being crossed by accident in
+    // the meantime.
+    const gathered = new Set(['build-rate', 'resource-yield']);
+    for (const node of sustainedNodes()) {
+      for (const effect of node.record.effects) {
+        expect(gathered.has(effect.primitive)).toBe(true);
+      }
+    }
+  });
+
   it('declares only world-scale effects, which is what keeps raids out of it', () => {
     const registry = shippedRegistry();
     for (const node of sustainedNodes()) {
