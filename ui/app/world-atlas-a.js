@@ -114,7 +114,10 @@ function colors(dark) {
 function drawSky(ctx, p) {
   const g = ctx.createLinearGradient(0,0,0,226);
   g.addColorStop(0,p.sky0); g.addColorStop(.72,p.sky1); g.addColorStop(1,p.horizon);
-  ctx.fillStyle=g; ctx.fillRect(0,0,BW,236);
+  ctx.fillStyle=g;ctx.fillRect(0,0,BW,226);
+  // Horizon haze band softens the seam between sky and far country.
+  const hz=ctx.createLinearGradient(0,168,0,232);hz.addColorStop(0,'rgba(0,0,0,0)');hz.addColorStop(.6,p.horizon+'66');hz.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=hz;ctx.fillRect(0,168,BW,64);
   ctx.save(); ctx.globalAlpha=.13; ctx.fillStyle='#efe6ca';
   for(let i=0;i<9;i+=1){const x=34+i*89+noise(`cloud${i}`)*28,y=38+noise(`cy${i}`)*112;ctx.beginPath();ctx.ellipse(x,y,60+noise(`cw${i}`)*50,8+noise(`ch${i}`)*11,-.08,0,TAU);ctx.fill();}
   ctx.restore();
