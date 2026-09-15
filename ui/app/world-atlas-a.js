@@ -219,8 +219,14 @@ function drawRiver(ctx, p, dark) {
   ctx.save();ctx.strokeStyle=dark?'rgba(164,219,218,.30)':'rgba(233,235,205,.52)';ctx.lineWidth=1.4;
   for(let i=0;i<24;i+=1){const y=250+i*25,x=372+Math.sin(i*.8)*34;ctx.beginPath();ctx.moveTo(x-14,y);ctx.quadraticCurveTo(x,y-4,x+17,y);ctx.stroke();}
   ctx.restore();
-  // Three islands make the river a place, not a route line.
-  [[394,353,22,11],[373,533,28,12],[381,725,31,14]].forEach((q,i)=>{ctx.fillStyle=i===1?p.fieldC:p.ground0;ctx.beginPath();ctx.ellipse(...q,0,0,TAU);ctx.fill();});
+  // Three islands make the river a place, not a route line. Each gets a bank
+  // ring, ground fill, and a couple of trees so it never reads as a void.
+  [[394,353,22,11],[373,533,28,12],[381,725,31,14]].forEach((q,i)=>{
+    ctx.fillStyle=dark?'rgba(120,205,205,.22)':'rgba(255,255,240,.5)';ctx.beginPath();ctx.ellipse(q[0],q[1],q[2]+3,q[3]+3,0,0,TAU);ctx.fill();
+    ctx.fillStyle=i===1?p.fieldC:p.ground0;ctx.beginPath();ctx.ellipse(q[0],q[1],q[2],q[3],0,0,TAU);ctx.fill();
+    ctx.strokeStyle=dark?'#2e5b43':'#4d7652';ctx.lineWidth=1;
+    for(let k=0;k<3;k+=1){const tx=q[0]-q[2]/2+4+k*(q[2]-8)/2,ty=q[1]-2;path(ctx,[[tx,ty-6],[tx-3.4,ty+2],[tx+3.4,ty+2]],true);ctx.fillStyle=i%2?p.tree:p.forest;ctx.fill();}
+  });
   text(ctx,'THE BROADWATER',375,590,{align:'center',font:'italic 600 10px Georgia, serif',color:dark?'rgba(204,229,220,.7)':'rgba(31,80,87,.74)'});
 }
 
