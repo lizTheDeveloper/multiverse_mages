@@ -125,3 +125,42 @@ export function isValidSocket(socket) {
   if (socket.surface !== 'land') return false;
   return !footprintIntersectsRiver(socket, socket.clearance ?? 0);
 }
+
+// Closed strolling circuits for walking mages. Every loop follows roads or
+// open land; the only water any loop touches is the declared bridge deck, so
+// walkers never wade. Loops close on their first point so agents never jump.
+export const WALK_LOOPS = Object.freeze([
+  Object.freeze({ id: 'west-village', speed: 0.016, points: Object.freeze([[148,551],[219,520],[270,431],[300,560],[242,687],[172,747],[148,551]].map(Object.freeze)) }),
+  Object.freeze({ id: 'bridge-round', speed: 0.013, points: Object.freeze([[270,431],[335,436],[393,443],[455,443],[475,584],[507,580],[455,443],[393,443],[335,436],[270,431]].map(Object.freeze)) }),
+  Object.freeze({ id: 'east-farms', speed: 0.011, points: Object.freeze([[507,580],[552,649],[585,652],[663,676],[585,652],[552,649],[475,584],[507,580]].map(Object.freeze)) }),
+  Object.freeze({ id: 'south-fields', speed: 0.010, points: Object.freeze([[232,704],[185,773],[240,810],[280,760],[232,704]].map(Object.freeze)) }),
+  Object.freeze({ id: 'highland-path', speed: 0.009, points: Object.freeze([[455,443],[469,386],[532,330],[588,300],[532,330],[469,386],[455,443]].map(Object.freeze)) }),
+]);
+
+// Position and travel direction along a loop at parameter t in [0,1).
+export function walkPointAt(loop, t) {
+  const pts = loop.points;
+  const lengths = [];
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    lengths.push(len);
+    total += len;
+  }
+  let target = ((t % 1) + 1) % 1 * total;
+  for (let i = 0; i < lengths.length; i += 1) {
+    if (target <= lengths[i] || i === lengths.length - 1) {
+      const f = lengths[i] ? target / lengths[i] : 0;
+      const [x0, y0] = pts[i];
+      const [x1, y1] = pts[i + 1];
+      return {
+        x: x0 + (x1 - x0) * f,
+        y: y0 + (y1 - y0) * f,
+        dx: x1 - x0,
+        dy: y1 - y0,
+      };
+    }
+    target -= lengths[i];
+  }
+  return { x: pts[0][0], y: pts[0][1], dx: 1, dy: 0 };
+}

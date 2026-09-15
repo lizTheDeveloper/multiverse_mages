@@ -7,11 +7,13 @@ import {
   LANDMARK_SOCKETS,
   REGION_ANCHORS,
   ROAD_SEGMENTS,
+  WALK_LOOPS,
   footprintIntersectsRiver,
   inBridgeCorridor,
   isValidSocket,
   isWaterPoint,
   riverBanksAt,
+  walkPointAt,
 } from './world-atlas-geometry.js';
 
 const atlasSource = readFileSync(new URL('./world-atlas-a.js', import.meta.url), 'utf8');
@@ -140,6 +142,34 @@ describe('realm magic anchors', () => {
     const body = functionBody('drawDistrictLabels');
     for (const label of ['THE SYLVAN WORKS', 'QUARRY HIGHLANDS', 'CULTIVATED COMMONS']) {
       expect(body).toContain(label);
+    }
+  });
+});
+
+describe('walking loops', () => {
+  it('keeps every walker sample on land or on the bridge', () => {
+    for (const loop of WALK_LOOPS) {
+      for (let t = 0; t < 1; t += 0.01) {
+        const { x, y } = walkPointAt(loop, t);
+        if (isWaterPoint(x, y)) {
+          expect(inBridgeCorridor(x, y, 6), `loop ${loop.id} walks water at t=${t.toFixed(2)}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('returns a travel direction for sprite facing', () => {
+    const loop = WALK_LOOPS[0];
+    const a = walkPointAt(loop, 0.02);
+    expect(typeof a.dx).toBe('number');
+    expect(Number.isFinite(a.dx)).toBe(true);
+  });
+
+  it('closes every loop so walkers never teleport', () => {
+    for (const loop of WALK_LOOPS) {
+      const first = loop.points[0];
+      const last = loop.points[loop.points.length - 1];
+      expect(last, `loop ${loop.id} must close`).toEqual(first);
     }
   });
 });
