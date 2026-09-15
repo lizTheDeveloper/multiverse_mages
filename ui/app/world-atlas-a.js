@@ -166,8 +166,8 @@ function drawHighlands(ctx, p, dark) {
   ctx.save();ctx.strokeStyle=dark?'#aaa08c':'#665f51';ctx.lineWidth=3;
   for(let i=0;i<4;i+=1){ctx.beginPath();ctx.ellipse(588,329+i*13,71-i*10,29-i*4,0,Math.PI*.08,Math.PI*.94);ctx.stroke();}
   ctx.fillStyle=p.stone;for(let i=0;i<18;i+=1){const x=535+noise(`qx${i}`)*106,y=328+noise(`qy${i}`)*66;ctx.fillRect(x,y,5+noise(`qw${i}`)*9,3+noise(`qh${i}`)*5);}
-  text(ctx,'QUARRY HIGHLANDS',605,409,{align:'center',font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#172520':'#d8cda8'});
-  text(ctx,'STONE · ORE',605,423,{align:'center',font:'600 9px ui-monospace, monospace',color:p.muted});ctx.restore();
+  text(ctx,'QUARRY HIGHLANDS',612,431,{align:'center',font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#172520':'#d8cda8'});
+  text(ctx,'STONE · ORE',612,445,{align:'center',font:'600 9px ui-monospace, monospace',color:p.muted});ctx.restore();
 }
 
 function drawForests(ctx, p, dark) {
@@ -199,7 +199,7 @@ function drawRiver(ctx, p, dark) {
   ctx.restore();
   // Three islands make the river a place, not a route line.
   [[394,353,22,11],[373,533,28,12],[381,725,31,14]].forEach((q,i)=>{ctx.fillStyle=i===1?p.fieldC:p.ground0;ctx.beginPath();ctx.ellipse(...q,0,0,TAU);ctx.fill();});
-  text(ctx,'THE BROADWATER',451,593,{font:'italic 600 10px Georgia, serif',color:dark?'rgba(204,229,220,.7)':'rgba(31,80,87,.74)'});
+  text(ctx,'THE BROADWATER',375,590,{align:'center',font:'italic 600 10px Georgia, serif',color:dark?'rgba(204,229,220,.7)':'rgba(31,80,87,.74)'});
 }
 
 function road(ctx, points, p, dark, width=3.5) {
