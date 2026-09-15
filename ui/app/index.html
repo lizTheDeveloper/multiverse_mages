@@ -2596,7 +2596,7 @@ function renderWorld(f) {
   }
   const cohortSites = new Map([
     [1,[.18,.37]], [2,[.28,.31]], [3,[.426,.325]],
-    [4,[.70,.35]], [5,[.849,.580]], [6,[.256,.476]],
+    [4,[.70,.35]], [5,[.849,.620]], [6,[.256,.476]],
   ]);
   [...cohorts.entries()].forEach(([speciesId, cohort]) => {
     const [px,py] = cohortSites.get(speciesId) || [.18,.58];
@@ -2607,7 +2607,9 @@ function renderWorld(f) {
     wCtx.strokeStyle=isDark?'rgba(229,205,133,.62)':'rgba(82,63,31,.58)';wCtx.lineWidth=1.5;
     wCtx.beginPath();wCtx.arc(x,y,18,0,Math.PI*2);wCtx.fill();wCtx.stroke();
     if(img?.complete&&img.naturalWidth>0)wCtx.drawImage(img,x-size/2,y-size/2-2,size,size);
-    wCtx.fillStyle=isDark?'#f0dfaa':'#49371f';wCtx.font='700 11px ui-monospace,monospace';wCtx.textAlign='center';wCtx.fillText(`${species?.name||'Mages'} ×${cohort.count}`,x,y+31);
+    wCtx.fillStyle=isDark?'#f0dfaa':'#49371f';wCtx.font='700 11px ui-monospace,monospace';wCtx.textAlign='center';
+    wCtx.shadowColor=isDark?'rgba(0,0,0,.85)':'rgba(238,228,190,.9)';wCtx.shadowBlur=3;
+    wCtx.fillText(`${species?.name||'Mages'} ×${cohort.count}`,x,y+31);wCtx.shadowBlur=0;
     wCtx.restore();
   });
   const campus = 78;
