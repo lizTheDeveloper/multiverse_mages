@@ -111,14 +111,14 @@ function colors(dark) {
   };
 }
 
-function drawSky(ctx, p) {
+function drawSky(ctx, p, dark) {
   const g = ctx.createLinearGradient(0,0,0,226);
   g.addColorStop(0,p.sky0); g.addColorStop(.72,p.sky1); g.addColorStop(1,p.horizon);
   ctx.fillStyle=g;ctx.fillRect(0,0,BW,226);
   // Horizon haze band softens the seam between sky and far country.
   const hz=ctx.createLinearGradient(0,168,0,232);hz.addColorStop(0,'rgba(0,0,0,0)');hz.addColorStop(.6,p.horizon+'66');hz.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle=hz;ctx.fillRect(0,168,BW,64);
-  ctx.save(); ctx.globalAlpha=.13; ctx.fillStyle='#efe6ca';
+  ctx.save(); ctx.globalAlpha=dark?.07:.13; ctx.fillStyle=dark?'#9fb8c8':'#efe6ca';
   for(let i=0;i<9;i+=1){const x=34+i*89+noise(`cloud${i}`)*28,y=38+noise(`cy${i}`)*112;ctx.beginPath();ctx.ellipse(x,y,60+noise(`cw${i}`)*50,8+noise(`ch${i}`)*11,-.08,0,TAU);ctx.fill();}
   ctx.restore();
 }
@@ -396,7 +396,7 @@ export function drawCivilizationAtlas(ctx, model = {}) {
   const W=Math.max(1,finite(model.W,ctx.canvas?.width||BW)),H=Math.max(1,finite(model.H,ctx.canvas?.height||BH));
   const dark=Boolean(model.dark),p=colors(dark);
   ctx.save();ctx.scale(W/BW,H/BH);
-  drawSky(ctx,p);drawAurora(ctx,model,p,dark);drawFarCountry(ctx,p,dark);drawGround(ctx,p);drawHighlands(ctx,p,dark);drawFarmland(ctx,p,dark);drawForests(ctx,p,dark);drawRiver(ctx,p,dark);drawRoads(ctx,p,dark);drawSettlements(ctx,model,p,dark);drawAcademy(ctx,model,p,dark);drawGeneratedLandmarks(ctx,model,dark);drawRealmMagic(ctx,model,p,dark);drawDistrictLabels(ctx,p,dark);
+  drawSky(ctx,p,dark);drawAurora(ctx,model,p,dark);drawFarCountry(ctx,p,dark);drawGround(ctx,p);drawHighlands(ctx,p,dark);drawFarmland(ctx,p,dark);drawForests(ctx,p,dark);drawRiver(ctx,p,dark);drawRoads(ctx,p,dark);drawSettlements(ctx,model,p,dark);drawAcademy(ctx,model,p,dark);drawGeneratedLandmarks(ctx,model,dark);drawRealmMagic(ctx,model,p,dark);drawDistrictLabels(ctx,p,dark);
   const favor=Math.max(0,finite(model.resources?.favor??model.resources?.worship??model.resources?.devotion));
   glyph(ctx,'halo',655,822,10,dark?'#e5cc77':'#765d25');text(ctx,`FAVOR ${Math.round(favor)}`,638,826,{align:'right',font:'700 9px ui-monospace, monospace',color:p.ink});
   text(ctx,'CIVILIZATION ATLAS · SCHEMATIC GEOGRAPHY / LIVE COUNTS',BW-18,BH-11,{align:'right',font:'700 8px ui-monospace, monospace',color:dark?'rgba(231,221,197,.58)':'rgba(39,46,37,.58)'});
