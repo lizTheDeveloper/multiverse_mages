@@ -111,8 +111,8 @@ export function inBridgeCorridor(x, y, padding = 4) {
 // the tint off the water; overlay anchors are declared crossings or wards.
 export const REGION_ANCHORS = Object.freeze({
   'civic-industry': Object.freeze({ x: 588, y: 340, surface: 'land' }),
-  'knowledge-network': Object.freeze({ x: 270, y: 412, surface: 'land' }),
-  'concealment-veil': Object.freeze({ x: 126, y: 345, surface: 'land' }),
+  'knowledge-network': Object.freeze({ x: 230, y: 320, surface: 'land' }),
+  'concealment-veil': Object.freeze({ x: 95, y: 395, surface: 'land' }),
   'protective-ward': Object.freeze({ x: 270, y: 431, surface: 'overlay' }),
   'population-field': Object.freeze({ x: 232, y: 704, surface: 'land' }),
   'mobility-link': Object.freeze({ x: 393, y: 443, surface: 'overlay' }),

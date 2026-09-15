@@ -305,25 +305,25 @@ function drawRealmMagic(ctx, model, p, dark) {
     if (!anchor) return;
     const sx = 54 + i * (596 / Math.max(1, groups.length - 1)), sy = 72 + Math.sin(i * 1.63) * 20;
     // Thread from the sky seal down to where the art works.
-    ctx.save(); ctx.globalAlpha = dark ? .26 : .30; ctx.strokeStyle = meta.color; ctx.lineWidth = 1;
-    ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.moveTo(sx, sy + 12);
+    ctx.save(); ctx.globalAlpha = dark ? .34 : .38; ctx.strokeStyle = meta.color; ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(sx, sy + 12);
     ctx.bezierCurveTo(sx, sy + 90, anchor.x, anchor.y - 120, anchor.x, anchor.y - 26); ctx.stroke(); ctx.restore();
     // Tint, clipped off the water for land anchors.
     ctx.save();
     if (anchor.surface === 'land') {
       ctx.beginPath(); ctx.rect(0, 0, BW, BH); path(ctx, river, true); ctx.clip('evenodd');
     }
-    const r = 30 + Math.min(30, group.count) / 30 * 12;
+    const r = 34 + Math.min(36, group.count) / 36 * 14;
     const g = ctx.createRadialGradient(anchor.x, anchor.y, 2, anchor.x, anchor.y, r);
-    g.addColorStop(0, meta.color + (dark ? '2e' : '26')); g.addColorStop(1, meta.color + '00');
+    g.addColorStop(0, meta.color + (dark ? '40' : '3a')); g.addColorStop(1, meta.color + '00');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(anchor.x, anchor.y, r, 0, TAU); ctx.fill();
     ctx.restore();
     // Small seal at the anchor; goal dot marks actively pursued arts.
-    ctx.save(); ctx.globalAlpha = dark ? .8 : .72;
-    ctx.fillStyle = dark ? 'rgba(10,24,34,.66)' : 'rgba(235,226,190,.62)'; ctx.strokeStyle = meta.color; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(anchor.x, anchor.y, 8, 0, TAU); ctx.fill(); ctx.stroke();
-    glyph(ctx, meta.glyph, anchor.x, anchor.y, 4.2, meta.color);
-    if (group.goals) { ctx.fillStyle = p.glow; ctx.beginPath(); ctx.arc(anchor.x + 7, anchor.y - 7, 2.2, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.globalAlpha = dark ? .88 : .82;
+    ctx.fillStyle = dark ? 'rgba(10,24,34,.72)' : 'rgba(235,226,190,.72)'; ctx.strokeStyle = meta.color; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(anchor.x, anchor.y, 11, 0, TAU); ctx.fill(); ctx.stroke();
+    glyph(ctx, meta.glyph, anchor.x, anchor.y, 5.5, meta.color);
+    if (group.goals) { ctx.fillStyle = p.glow; ctx.beginPath(); ctx.arc(anchor.x + 9, anchor.y - 9, 2.4, 0, TAU); ctx.fill(); }
     ctx.restore();
   });
   ctx.restore();
