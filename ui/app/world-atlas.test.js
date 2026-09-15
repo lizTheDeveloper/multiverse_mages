@@ -134,6 +134,14 @@ describe('realm magic anchors', () => {
     const order = source.indexOf('drawGeneratedLandmarks(ctx,model,dark);drawRealmMagic(ctx,model,p,dark);');
     expect(order).toBeGreaterThan(0);
   });
+
+  it('draws district labels as the final terrain layer', () => {
+    expect(atlasSource.indexOf('drawRealmMagic(ctx,model,p,dark);drawDistrictLabels(ctx,p,dark);')).toBeGreaterThan(0);
+    const body = functionBody('drawDistrictLabels');
+    for (const label of ['THE SYLVAN WORKS', 'QUARRY HIGHLANDS', 'CULTIVATED COMMONS']) {
+      expect(body).toContain(label);
+    }
+  });
 });
 
 describe('distant house determinism', () => {

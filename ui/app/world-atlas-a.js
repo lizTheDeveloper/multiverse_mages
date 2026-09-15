@@ -174,8 +174,6 @@ function drawHighlands(ctx, p, dark) {
     ctx.fillStyle=p.stone;for(let i=0;i<18;i+=1){const x=535+noise(`qx${i}`)*106,y=328+noise(`qy${i}`)*66;ctx.fillRect(x,y,5+noise(`qw${i}`)*9,3+noise(`qh${i}`)*5);}
     ctx.restore();
   }
-  text(ctx,'QUARRY HIGHLANDS',612,470,{align:'center',font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#172520':'#d8cda8'});
-  text(ctx,'STONE · ORE',612,484,{align:'center',font:'600 9px ui-monospace, monospace',color:p.muted});
 }
 
 function drawForests(ctx, p, dark) {
@@ -184,8 +182,7 @@ function drawForests(ctx, p, dark) {
   for(const [gx,gy,count] of groves){
     for(let i=0;i<count;i+=1){const x=gx+(noise(`tx${gx}-${i}`)-.5)*116,y=gy+(noise(`ty${gy}-${i}`)-.5)*100;const s=5+noise(`ts${gx}-${i}`)*8;ctx.fillStyle=dark?'rgba(7,28,21,.25)':'rgba(42,70,38,.16)';ctx.beginPath();ctx.ellipse(x+3,y+5,s*.85,s*.42,.4,0,TAU);ctx.fill();ctx.fillStyle=i%3?p.tree:p.forest;path(ctx,[[x,y-s],[x-s*.7,y+s*.55],[x+s*.7,y+s*.55]],true);ctx.fill();ctx.fillStyle=dark?'#191f1a':'#5f513a';ctx.fillRect(x-.7,y+s*.45,1.4,s*.55);}
   }
-  text(ctx,'THE SYLVAN WORKS',76,489,{font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#14241d':'#b7b782'});
-  text(ctx,'TIMBER · HERBS',76,503,{font:'600 9px ui-monospace, monospace',color:p.muted});ctx.restore();
+  ctx.restore();
 }
 
 function fieldPatch(ctx, x, y, w, h, angle, fill, lineColor) {
@@ -195,8 +192,19 @@ function fieldPatch(ctx, x, y, w, h, angle, fill, lineColor) {
 function drawFarmland(ctx, p, dark) {
   const patches=[[164,608,86,53,-.10,p.fieldA],[250,622,72,65,.08,p.fieldC],[132,681,92,54,.05,p.fieldB],[232,704,92,72,-.08,p.fieldA],[337,663,77,53,.13,p.fieldB],[318,744,93,58,-.04,p.fieldC],[423,713,82,64,.08,p.fieldA],[185,773,105,61,.06,p.fieldB],[454,795,112,52,-.06,p.fieldC],[69,742,72,60,-.03,p.fieldA]];
   for(let i=0;i<patches.length;i+=1){const q=patches[i];fieldPatch(ctx,q[0],q[1],q[2],q[3],q[4],q[5],dark?'#d3c47a':'#766132',`f${i}`);}
-  text(ctx,'CULTIVATED COMMONS',214,827,{align:'center',font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#17251d':'#b7b782'});
-  text(ctx,'FIELDS · ORCHARDS · WATERMEADOWS',214,841,{align:'center',font:'600 8px ui-monospace, monospace',color:p.muted});
+}
+
+// District names are the top layer: no tree, road, sprite, or seal may sit on
+// a district title. One pass, one type system.
+function drawDistrictLabels(ctx, p, dark) {
+  const title={align:'center',font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#172520':'#d8cda8'};
+  const sub={align:'center',font:'600 9px ui-monospace, monospace',color:p.muted,shadow:dark?'#172520':'#d8cda8'};
+  text(ctx,'THE SYLVAN WORKS',76,489,{...title,align:'left'});
+  text(ctx,'TIMBER · HERBS',76,503,{...sub,align:'left'});
+  text(ctx,'QUARRY HIGHLANDS',612,470,title);
+  text(ctx,'STONE · ORE',612,484,sub);
+  text(ctx,'CULTIVATED COMMONS',214,827,title);
+  text(ctx,'FIELDS · ORCHARDS · WATERMEADOWS',214,841,{...sub,font:'600 8px ui-monospace, monospace'});
 }
 
 function drawRiver(ctx, p, dark) {
@@ -302,10 +310,19 @@ function drawGeneratedLandmarks(ctx,model,dark) {
     ['town',507,580,50,dark?.58:.70],
   ];
   const known=model.knownNodeIds instanceof Set?model.knownNodeIds.size:0;
-  if(known>0)placements.push(['ley',LANDMARK_SOCKETS.ley.x,LANDMARK_SOCKETS.ley.y,64,dark?.34:.26]);
   const wardCount=compileMagic(model).find(group=>group.archetype==='protective-ward')?.count||0;
   if(wardCount>0)placements.push(['ward',LANDMARK_SOCKETS.ward.x,LANDMARK_SOCKETS.ward.y,132,dark?.16:.14]);
   placements.filter(([name])=>WORLD_ASSETS[name].enabled).sort((a,b)=>WORLD_ASSETS[a[0]].z-WORLD_ASSETS[b[0]].z).forEach(([name,x,y,w,alpha])=>drawAsset(ctx,name,x,y,w,alpha));
+  // The ley nexus is vector magic language, not a pixel emblem: teal rays and
+  // a thin ring where held knowledge meets the land.
+  if(known>0){
+    const {x,y}=LANDMARK_SOCKETS.ley;
+    ctx.save();ctx.globalAlpha=dark?.5:.42;ctx.strokeStyle=dark?'#63c9bd':'#2f7f78';ctx.lineWidth=1.2;ctx.lineCap='round';
+    for(let i=0;i<6;i+=1){const a=i*TAU/6+.35;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*6,y+Math.sin(a)*4);ctx.lineTo(x+Math.cos(a)*(20+noise(`ley${i}`)*8),y+Math.sin(a)*(13+noise(`leyr${i}`)*6));ctx.stroke();}
+    ctx.beginPath();ctx.ellipse(x,y,10,6.5,0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=dark?.28:.22;ctx.fillStyle=dark?'#63c9bd':'#2f7f78';ctx.beginPath();ctx.ellipse(x,y,26,17,0,0,TAU);ctx.fill();
+    ctx.restore();
+  }
 }
 
 // Known arts touch the realm where their archetype lives: a soft tint, a thin
@@ -373,7 +390,7 @@ export function drawCivilizationAtlas(ctx, model = {}) {
   const W=Math.max(1,finite(model.W,ctx.canvas?.width||BW)),H=Math.max(1,finite(model.H,ctx.canvas?.height||BH));
   const dark=Boolean(model.dark),p=colors(dark);
   ctx.save();ctx.scale(W/BW,H/BH);
-  drawSky(ctx,p);drawAurora(ctx,model,p,dark);drawFarCountry(ctx,p,dark);drawGround(ctx,p);drawHighlands(ctx,p,dark);drawFarmland(ctx,p,dark);drawForests(ctx,p,dark);drawRiver(ctx,p,dark);drawRoads(ctx,p,dark);drawSettlements(ctx,model,p,dark);drawAcademy(ctx,model,p,dark);drawGeneratedLandmarks(ctx,model,dark);drawRealmMagic(ctx,model,p,dark);
+  drawSky(ctx,p);drawAurora(ctx,model,p,dark);drawFarCountry(ctx,p,dark);drawGround(ctx,p);drawHighlands(ctx,p,dark);drawFarmland(ctx,p,dark);drawForests(ctx,p,dark);drawRiver(ctx,p,dark);drawRoads(ctx,p,dark);drawSettlements(ctx,model,p,dark);drawAcademy(ctx,model,p,dark);drawGeneratedLandmarks(ctx,model,dark);drawRealmMagic(ctx,model,p,dark);drawDistrictLabels(ctx,p,dark);
   const favor=Math.max(0,finite(model.resources?.favor??model.resources?.worship??model.resources?.devotion));
   glyph(ctx,'halo',655,822,10,dark?'#e5cc77':'#765d25');text(ctx,`FAVOR ${Math.round(favor)}`,638,826,{align:'right',font:'700 9px ui-monospace, monospace',color:p.ink});
   text(ctx,'CIVILIZATION ATLAS · SCHEMATIC GEOGRAPHY / LIVE COUNTS',BW-18,BH-11,{align:'right',font:'700 8px ui-monospace, monospace',color:dark?'rgba(231,221,197,.58)':'rgba(39,46,37,.58)'});

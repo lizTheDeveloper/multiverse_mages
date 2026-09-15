@@ -109,9 +109,8 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   ley: Object.freeze({
     src: 'assets/generated/world-ley.png',
-    enabled: true,
-    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
-    measuredTransparentShare: 0.602,
+    enabled: false,
+    rejected: 'replaced-by-procedural-vector-ley-nexus',
     kind: 'overlay',
     allowedSurface: 'overlay',
     anchor: center,
