@@ -199,6 +199,12 @@ function drawFarmland(ctx, p, dark) {
 function drawRiver(ctx, p, dark) {
   const river=[...RIVER_LEFT,[425,862],...RIVER_RIGHT.slice(0,-1).reverse()];path(ctx,river,true);
   const g=ctx.createLinearGradient(302,0,476,0);g.addColorStop(0,dark?'#245969':'#397f91');g.addColorStop(.5,p.water);g.addColorStop(1,p.river);ctx.fillStyle=g;ctx.fill();
+  // Bank shading gives the water depth instead of a flat ribbon.
+  ctx.save();ctx.clip();
+  ctx.strokeStyle=dark?'rgba(6,26,32,.55)':'rgba(24,64,74,.38)';ctx.lineWidth=7;path(ctx,river,true);ctx.stroke();
+  ctx.strokeStyle=dark?'rgba(120,205,205,.16)':'rgba(255,255,240,.30)';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(398,214);for(let y=214;y<862;y+=26)ctx.lineTo(398+Math.sin(y*.021)*26,y);ctx.stroke();
+  ctx.restore();
   ctx.save();ctx.strokeStyle=dark?'rgba(164,219,218,.30)':'rgba(233,235,205,.52)';ctx.lineWidth=1.4;
   for(let i=0;i<24;i+=1){const y=250+i*25,x=372+Math.sin(i*.8)*34;ctx.beginPath();ctx.moveTo(x-14,y);ctx.quadraticCurveTo(x,y-4,x+17,y);ctx.stroke();}
   ctx.restore();
@@ -226,11 +232,13 @@ function drawRoads(ctx, p, dark) {
 function house(ctx,x,y,s,p,roof=p.roof) {
   ctx.fillStyle=p.wall;ctx.fillRect(x-s*.48,y-s*.05,s*.96,s*.68);ctx.fillStyle=roof;path(ctx,[[x-s*.62,y],[x,y-s*.48],[x+s*.62,y]],true);ctx.fill();ctx.fillStyle='#32271c';ctx.fillRect(x-s*.1,y+s*.28,s*.2,s*.35);
 }
-function settlement(ctx,x,y,scale,count,p,dark,seed,labelValue) {
+function settlement(ctx,x,y,scale,count,p,dark,seed,labelValue,coreRadius=0) {
   const shown=clamp(Math.ceil(Math.log2(Math.max(1,count)+1))+2,4,11);
   ctx.save();ctx.fillStyle=dark?'rgba(239,204,123,.12)':'rgba(255,232,160,.25)';ctx.beginPath();ctx.ellipse(x,y+7,45*scale,25*scale,0,0,TAU);ctx.fill();
   let placed=0,attempt=0;
-  while(placed<shown&&attempt<shown*12){const i=attempt++,a=noise(`${seed}a${i}`)*TAU,r=(9+noise(`${seed}r${i}`)*28)*scale,hx=x+Math.cos(a)*r,hy=y+Math.sin(a)*r*.56,s=(7+noise(`${seed}s${i}`)*4)*scale;if(footprintIntersectsRiver({x:hx,y:hy,width:s*1.24,height:s*1.11},5))continue;house(ctx,hx,hy,s,p,placed%3?p.roof:p.roof2);placed+=1;}
+  while(placed<shown&&attempt<shown*12){const i=attempt++,a=noise(`${seed}a${i}`)*TAU,r=coreRadius?coreRadius+2+noise(`${seed}r${i}`)*22*scale:(9+noise(`${seed}r${i}`)*28)*scale,hx=x+Math.cos(a)*r,hy=y+Math.sin(a)*r*.56,s=(7+noise(`${seed}s${i}`)*4)*scale;
+    if(coreRadius&&Math.hypot(hx-x,(hy-y)/.56)<coreRadius)continue;
+    if(footprintIntersectsRiver({x:hx,y:hy,width:s*1.24,height:s*1.11},5))continue;house(ctx,hx,hy,s,p,placed%3?p.roof:p.roof2);placed+=1;}
   if(labelValue){text(ctx,labelValue,x,y+35*scale,{align:'center',font:`700 ${Math.max(8,10*scale)}px ui-monospace, monospace`,color:p.ink,shadow:dark?'#17241e':'#c4b989'});}
   ctx.restore();
 }
@@ -238,8 +246,11 @@ function settlement(ctx,x,y,scale,count,p,dark,seed,labelValue) {
 function drawSettlements(ctx,model,p,dark) {
   const mages=Math.max(0,finite(model.populace?.mages));
   const share=Math.max(1,Math.round(mages/6));
-  settlement(ctx,148,551,.75,share,p,dark,'west','WESTERFORD');
-  settlement(ctx,507,580,.72,share,p,dark,'mill','MILLWARD');
+  // Where a generated town sprite holds the core, procedural houses form only
+  // the outer hamlet ring so the town never renders twice.
+  const core=WORLD_ASSETS.town.enabled?30:0;
+  settlement(ctx,148,551,.75,share,p,dark,'west','WESTERFORD',core);
+  settlement(ctx,507,580,.72,share,p,dark,'mill','MILLWARD',core);
   settlement(ctx,585,652,.62,share,p,dark,'east','EASTMARCH');
   settlement(ctx,108,692,.56,share,p,dark,'south','SOUTH HAMLET');
   settlement(ctx,484,759,.52,share,p,dark,'vale','VALESTEAD');
