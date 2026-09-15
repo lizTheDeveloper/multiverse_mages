@@ -30,8 +30,9 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   town: Object.freeze({
     src: 'assets/generated/world-town.png',
-    enabled: false,
-    rejected: 'near-full-canvas-alpha-matte',
+    enabled: true,
+    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
+    measuredTransparentShare: 0.541,
     kind: 'settlement',
     allowedSurface: 'land',
     anchor: centerBottom,
@@ -42,8 +43,9 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   farm: Object.freeze({
     src: 'assets/generated/world-farm.png',
-    enabled: false,
-    rejected: 'near-full-canvas-alpha-matte',
+    enabled: true,
+    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
+    measuredTransparentShare: 0.626,
     kind: 'landmark',
     allowedSurface: 'land',
     anchor: centerBottom,
@@ -54,8 +56,9 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   quarry: Object.freeze({
     src: 'assets/generated/world-quarry.png',
-    enabled: false,
-    rejected: 'near-full-canvas-alpha-matte',
+    enabled: true,
+    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
+    measuredTransparentShare: 0.435,
     kind: 'landmark',
     allowedSurface: 'land',
     anchor: centerBottom,
@@ -66,8 +69,9 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   scriptorium: Object.freeze({
     src: 'assets/generated/world-scriptorium.png',
-    enabled: false,
-    rejected: 'near-full-canvas-alpha-matte',
+    enabled: true,
+    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
+    measuredTransparentShare: 0.434,
     kind: 'landmark',
     allowedSurface: 'land',
     anchor: centerBottom,
@@ -78,8 +82,9 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   shrine: Object.freeze({
     src: 'assets/generated/world-shrine.png',
-    enabled: false,
-    rejected: 'near-full-canvas-alpha-matte',
+    enabled: true,
+    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
+    measuredTransparentShare: 0.587,
     kind: 'landmark',
     allowedSurface: 'land',
     anchor: centerBottom,
@@ -90,8 +95,9 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   ward: Object.freeze({
     src: 'assets/generated/world-ward.png',
-    enabled: false,
-    rejected: 'near-full-canvas-alpha-matte',
+    enabled: true,
+    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
+    measuredTransparentShare: 0.372,
     kind: 'overlay',
     allowedSurface: 'overlay',
     anchor: center,
@@ -103,8 +109,9 @@ export const WORLD_ASSETS = Object.freeze({
   }),
   ley: Object.freeze({
     src: 'assets/generated/world-ley.png',
-    enabled: false,
-    rejected: 'near-full-canvas-alpha-matte',
+    enabled: true,
+    // Measured after matte cleanup on 2026-09-14 (alpha<64 zeroed, cropped).
+    measuredTransparentShare: 0.602,
     kind: 'overlay',
     allowedSurface: 'overlay',
     anchor: center,

@@ -284,9 +284,9 @@ function drawGeneratedLandmarks(ctx,model,dark) {
     ['town',507,580,50,dark?.58:.70],
   ];
   const known=model.knownNodeIds instanceof Set?model.knownNodeIds.size:0;
-  if(known>0)placements.push(['ley',370,556,64,dark?.34:.26]);
+  if(known>0)placements.push(['ley',LANDMARK_SOCKETS.ley.x,LANDMARK_SOCKETS.ley.y,64,dark?.34:.26]);
   const wardCount=compileMagic(model).find(group=>group.archetype==='protective-ward')?.count||0;
-  if(wardCount>0)placements.push(['ward',309,430,168,dark?.22:.18]);
+  if(wardCount>0)placements.push(['ward',LANDMARK_SOCKETS.ward.x,LANDMARK_SOCKETS.ward.y,168,dark?.22:.18]);
   placements.filter(([name])=>WORLD_ASSETS[name].enabled).sort((a,b)=>WORLD_ASSETS[a[0]].z-WORLD_ASSETS[b[0]].z).forEach(([name,x,y,w,alpha])=>drawAsset(ctx,name,x,y,w,alpha));
 }
 
