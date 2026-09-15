@@ -118,7 +118,7 @@ function drawSky(ctx, p, dark) {
   // Horizon haze band softens the seam between sky and far country.
   const hz=ctx.createLinearGradient(0,168,0,232);hz.addColorStop(0,'rgba(0,0,0,0)');hz.addColorStop(.6,p.horizon+'66');hz.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle=hz;ctx.fillRect(0,168,BW,64);
-  ctx.save(); ctx.globalAlpha=dark?.07:.13; ctx.fillStyle=dark?'#9fb8c8':'#efe6ca';
+  ctx.save(); ctx.globalAlpha=dark?.045:.13; ctx.fillStyle=dark?'#7fa3b8':'#efe6ca';
   for(let i=0;i<9;i+=1){const x=34+i*89+noise(`cloud${i}`)*28,y=38+noise(`cy${i}`)*112;ctx.beginPath();ctx.ellipse(x,y,60+noise(`cw${i}`)*50,8+noise(`ch${i}`)*11,-.08,0,TAU);ctx.fill();}
   ctx.restore();
 }
@@ -222,10 +222,10 @@ function drawRiver(ctx, p, dark) {
   // Three islands make the river a place, not a route line. Each gets a bank
   // ring, ground fill, and a couple of trees so it never reads as a void.
   [[394,353,22,11],[373,533,28,12],[381,725,31,14]].forEach((q,i)=>{
-    ctx.fillStyle=dark?'rgba(120,205,205,.22)':'rgba(255,255,240,.5)';ctx.beginPath();ctx.ellipse(q[0],q[1],q[2]+3,q[3]+3,0,0,TAU);ctx.fill();
-    ctx.fillStyle=i===1?p.fieldC:p.ground0;ctx.beginPath();ctx.ellipse(q[0],q[1],q[2],q[3],0,0,TAU);ctx.fill();
-    ctx.strokeStyle=dark?'#2e5b43':'#4d7652';ctx.lineWidth=1;
-    for(let k=0;k<3;k+=1){const tx=q[0]-q[2]/2+4+k*(q[2]-8)/2,ty=q[1]-2;path(ctx,[[tx,ty-6],[tx-3.4,ty+2],[tx+3.4,ty+2]],true);ctx.fillStyle=i%2?p.tree:p.forest;ctx.fill();}
+    ctx.fillStyle=dark?'rgba(140,220,215,.35)':'rgba(255,255,240,.5)';ctx.beginPath();ctx.ellipse(q[0],q[1],q[2]+3,q[3]+3,0,0,TAU);ctx.fill();
+    ctx.fillStyle=i===1?(dark?'#5d7a44':p.fieldC):(dark?'#4f7350':p.ground0);ctx.beginPath();ctx.ellipse(q[0],q[1],q[2],q[3],0,0,TAU);ctx.fill();
+    ctx.strokeStyle=dark?'#4d7652':'#4d7652';ctx.lineWidth=1;
+    for(let k=0;k<3;k+=1){const tx=q[0]-q[2]/2+4+k*(q[2]-8)/2,ty=q[1]-2;path(ctx,[[tx,ty-8],[tx-4.4,ty+2.5],[tx+4.4,ty+2.5]],true);ctx.fillStyle=i%2?p.tree:p.forest;ctx.fill();}
   });
   text(ctx,'THE BROADWATER',375,590,{align:'center',font:'italic 600 10px Georgia, serif',color:dark?'rgba(204,229,220,.7)':'rgba(31,80,87,.74)'});
 }
