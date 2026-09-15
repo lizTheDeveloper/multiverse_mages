@@ -164,11 +164,15 @@ function drawHighlands(ctx, p, dark) {
   ctx.strokeStyle=dark?'#77786e':'#6f6c59';ctx.lineWidth=2;
   for(let i=0;i<11;i+=1){const x=500+i*21,y=239+noise(`peak${i}`)*150;path(ctx,[[x-21,y+31],[x,y],[x+23,y+34]]);ctx.stroke();}
   // Quarry terraces, visibly carved into the highland rather than contained by a card.
-  ctx.save();ctx.strokeStyle=dark?'#aaa08c':'#665f51';ctx.lineWidth=3;
-  for(let i=0;i<4;i+=1){ctx.beginPath();ctx.ellipse(588,329+i*13,71-i*10,29-i*4,0,Math.PI*.08,Math.PI*.94);ctx.stroke();}
-  ctx.fillStyle=p.stone;for(let i=0;i<18;i+=1){const x=535+noise(`qx${i}`)*106,y=328+noise(`qy${i}`)*66;ctx.fillRect(x,y,5+noise(`qw${i}`)*9,3+noise(`qh${i}`)*5);}
-  text(ctx,'QUARRY HIGHLANDS',612,431,{align:'center',font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#172520':'#d8cda8'});
-  text(ctx,'STONE · ORE',612,445,{align:'center',font:'600 9px ui-monospace, monospace',color:p.muted});ctx.restore();
+  // The generated quarry sprite replaces them once its matte passed acceptance.
+  if (!WORLD_ASSETS.quarry.enabled) {
+    ctx.save();ctx.strokeStyle=dark?'#aaa08c':'#665f51';ctx.lineWidth=3;
+    for(let i=0;i<4;i+=1){ctx.beginPath();ctx.ellipse(588,329+i*13,71-i*10,29-i*4,0,Math.PI*.08,Math.PI*.94);ctx.stroke();}
+    ctx.fillStyle=p.stone;for(let i=0;i<18;i+=1){const x=535+noise(`qx${i}`)*106,y=328+noise(`qy${i}`)*66;ctx.fillRect(x,y,5+noise(`qw${i}`)*9,3+noise(`qh${i}`)*5);}
+    ctx.restore();
+  }
+  text(ctx,'QUARRY HIGHLANDS',612,470,{align:'center',font:'700 11px ui-monospace, monospace',color:p.ink,shadow:dark?'#172520':'#d8cda8'});
+  text(ctx,'STONE · ORE',612,484,{align:'center',font:'600 9px ui-monospace, monospace',color:p.muted});
 }
 
 function drawForests(ctx, p, dark) {
@@ -286,7 +290,7 @@ function drawGeneratedLandmarks(ctx,model,dark) {
   const known=model.knownNodeIds instanceof Set?model.knownNodeIds.size:0;
   if(known>0)placements.push(['ley',LANDMARK_SOCKETS.ley.x,LANDMARK_SOCKETS.ley.y,64,dark?.34:.26]);
   const wardCount=compileMagic(model).find(group=>group.archetype==='protective-ward')?.count||0;
-  if(wardCount>0)placements.push(['ward',LANDMARK_SOCKETS.ward.x,LANDMARK_SOCKETS.ward.y,168,dark?.22:.18]);
+  if(wardCount>0)placements.push(['ward',LANDMARK_SOCKETS.ward.x,LANDMARK_SOCKETS.ward.y,132,dark?.16:.14]);
   placements.filter(([name])=>WORLD_ASSETS[name].enabled).sort((a,b)=>WORLD_ASSETS[a[0]].z-WORLD_ASSETS[b[0]].z).forEach(([name,x,y,w,alpha])=>drawAsset(ctx,name,x,y,w,alpha));
 }
 
