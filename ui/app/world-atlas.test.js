@@ -5,6 +5,7 @@ import {
   BRIDGE,
   DISTANT_HOUSE_CANDIDATES,
   LANDMARK_SOCKETS,
+  REGION_ANCHORS,
   ROAD_SEGMENTS,
   footprintIntersectsRiver,
   inBridgeCorridor,
@@ -107,6 +108,31 @@ describe('road and bridge geometry', () => {
     const west = ROAD_SEGMENTS.find((segment) => segment.id === 'west-main');
     const westEnd = west.points[west.points.length - 1];
     expect(inBridgeCorridor(westEnd[0], westEnd[1], west.width / 2 + 2)).toBe(true);
+  });
+});
+
+describe('realm magic anchors', () => {
+  it('keeps land anchors out of the river', () => {
+    for (const [archetype, anchor] of Object.entries(REGION_ANCHORS)) {
+      if (anchor.surface === 'land') {
+        expect(isWaterPoint(anchor.x, anchor.y), `${archetype} anchor in water`).toBe(false);
+      }
+    }
+  });
+
+  it('lets overlay anchors sit only on declared crossings or wards', () => {
+    for (const [archetype, anchor] of Object.entries(REGION_ANCHORS)) {
+      if (anchor.surface !== 'overlay') continue;
+      const onBridge = inBridgeCorridor(anchor.x, anchor.y, 20);
+      const onWard = archetype === 'protective-ward';
+      expect(onBridge || onWard, `${archetype} overlay anchor undeclared`).toBe(true);
+    }
+  });
+
+  it('draws realm magic after structures and before the footer', () => {
+    const source = atlasSource;
+    const order = source.indexOf('drawGeneratedLandmarks(ctx,model,dark);drawRealmMagic(ctx,model,p,dark);');
+    expect(order).toBeGreaterThan(0);
   });
 });
 

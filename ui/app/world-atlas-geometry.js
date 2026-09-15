@@ -107,6 +107,19 @@ export function inBridgeCorridor(x, y, padding = 4) {
   return Math.abs(x - BRIDGE.x) <= BRIDGE.width / 2 + padding && Math.abs(y - BRIDGE.y) <= BRIDGE.height / 2 + padding;
 }
 
+// Where each known-art archetype visibly touches the realm. Land anchors keep
+// the tint off the water; overlay anchors are declared crossings or wards.
+export const REGION_ANCHORS = Object.freeze({
+  'civic-industry': Object.freeze({ x: 588, y: 340, surface: 'land' }),
+  'knowledge-network': Object.freeze({ x: 270, y: 412, surface: 'land' }),
+  'concealment-veil': Object.freeze({ x: 126, y: 345, surface: 'land' }),
+  'protective-ward': Object.freeze({ x: 270, y: 431, surface: 'overlay' }),
+  'population-field': Object.freeze({ x: 232, y: 704, surface: 'land' }),
+  'mobility-link': Object.freeze({ x: 393, y: 443, surface: 'overlay' }),
+  'devotion-field': Object.freeze({ x: 531, y: 678, surface: 'land' }),
+  gateway: Object.freeze({ x: 270, y: 452, surface: 'land' }),
+});
+
 export function isValidSocket(socket) {
   if (socket.surface === 'overlay' || socket.surface === 'water') return true;
   if (socket.surface !== 'land') return false;

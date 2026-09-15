@@ -10,6 +10,7 @@ import {
   BRIDGE,
   DISTANT_HOUSE_CANDIDATES,
   LANDMARK_SOCKETS,
+  REGION_ANCHORS,
   RIVER_LEFT,
   RIVER_RIGHT,
   ROAD_SEGMENTS,
@@ -290,6 +291,44 @@ function drawGeneratedLandmarks(ctx,model,dark) {
   placements.filter(([name])=>WORLD_ASSETS[name].enabled).sort((a,b)=>WORLD_ASSETS[a[0]].z-WORLD_ASSETS[b[0]].z).forEach(([name,x,y,w,alpha])=>drawAsset(ctx,name,x,y,w,alpha));
 }
 
+// Known arts touch the realm where their archetype lives: a soft tint, a thin
+// dashed thread from the sky seal, and a goal dot when the art is actively
+// pursued. Known ≠ applied: tints mark held knowledge, dots mark live goals.
+function drawRealmMagic(ctx, model, p, dark) {
+  const groups = compileMagic(model).slice(0, 7);
+  if (!groups.length) return;
+  const river = [...RIVER_LEFT, [425, 862], ...RIVER_RIGHT.slice(0, -1).reverse()];
+  ctx.save();
+  groups.forEach((group, i) => {
+    const meta = ARTS[group.archetype] || ARTS.default;
+    const anchor = REGION_ANCHORS[group.archetype];
+    if (!anchor) return;
+    const sx = 54 + i * (596 / Math.max(1, groups.length - 1)), sy = 72 + Math.sin(i * 1.63) * 20;
+    // Thread from the sky seal down to where the art works.
+    ctx.save(); ctx.globalAlpha = dark ? .26 : .30; ctx.strokeStyle = meta.color; ctx.lineWidth = 1;
+    ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.moveTo(sx, sy + 12);
+    ctx.bezierCurveTo(sx, sy + 90, anchor.x, anchor.y - 120, anchor.x, anchor.y - 26); ctx.stroke(); ctx.restore();
+    // Tint, clipped off the water for land anchors.
+    ctx.save();
+    if (anchor.surface === 'land') {
+      ctx.beginPath(); ctx.rect(0, 0, BW, BH); path(ctx, river, true); ctx.clip('evenodd');
+    }
+    const r = 30 + Math.min(30, group.count) / 30 * 12;
+    const g = ctx.createRadialGradient(anchor.x, anchor.y, 2, anchor.x, anchor.y, r);
+    g.addColorStop(0, meta.color + (dark ? '2e' : '26')); g.addColorStop(1, meta.color + '00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(anchor.x, anchor.y, r, 0, TAU); ctx.fill();
+    ctx.restore();
+    // Small seal at the anchor; goal dot marks actively pursued arts.
+    ctx.save(); ctx.globalAlpha = dark ? .8 : .72;
+    ctx.fillStyle = dark ? 'rgba(10,24,34,.66)' : 'rgba(235,226,190,.62)'; ctx.strokeStyle = meta.color; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(anchor.x, anchor.y, 8, 0, TAU); ctx.fill(); ctx.stroke();
+    glyph(ctx, meta.glyph, anchor.x, anchor.y, 4.2, meta.color);
+    if (group.goals) { ctx.fillStyle = p.glow; ctx.beginPath(); ctx.arc(anchor.x + 7, anchor.y - 7, 2.2, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
 function compileMagic(model) {
   const known=model.knownNodeIds instanceof Set?model.knownNodeIds:new Set(model.knownNodeIds||[]);
   const goals=model.activeGoalNodeIds instanceof Set?model.activeGoalNodeIds:new Set(model.activeGoalNodeIds||[]);
@@ -317,7 +356,7 @@ export function drawCivilizationAtlas(ctx, model = {}) {
   const W=Math.max(1,finite(model.W,ctx.canvas?.width||BW)),H=Math.max(1,finite(model.H,ctx.canvas?.height||BH));
   const dark=Boolean(model.dark),p=colors(dark);
   ctx.save();ctx.scale(W/BW,H/BH);
-  drawSky(ctx,p);drawAurora(ctx,model,p,dark);drawFarCountry(ctx,p,dark);drawGround(ctx,p);drawHighlands(ctx,p,dark);drawFarmland(ctx,p,dark);drawForests(ctx,p,dark);drawRiver(ctx,p,dark);drawRoads(ctx,p,dark);drawSettlements(ctx,model,p,dark);drawAcademy(ctx,model,p,dark);drawGeneratedLandmarks(ctx,model,dark);
+  drawSky(ctx,p);drawAurora(ctx,model,p,dark);drawFarCountry(ctx,p,dark);drawGround(ctx,p);drawHighlands(ctx,p,dark);drawFarmland(ctx,p,dark);drawForests(ctx,p,dark);drawRiver(ctx,p,dark);drawRoads(ctx,p,dark);drawSettlements(ctx,model,p,dark);drawAcademy(ctx,model,p,dark);drawGeneratedLandmarks(ctx,model,dark);drawRealmMagic(ctx,model,p,dark);
   const favor=Math.max(0,finite(model.resources?.favor??model.resources?.worship??model.resources?.devotion));
   glyph(ctx,'halo',655,822,10,dark?'#e5cc77':'#765d25');text(ctx,`FAVOR ${Math.round(favor)}`,638,826,{align:'right',font:'700 9px ui-monospace, monospace',color:p.ink});
   text(ctx,'CIVILIZATION ATLAS · SCHEMATIC GEOGRAPHY / LIVE COUNTS',BW-18,BH-11,{align:'right',font:'700 8px ui-monospace, monospace',color:dark?'rgba(231,221,197,.58)':'rgba(39,46,37,.58)'});
