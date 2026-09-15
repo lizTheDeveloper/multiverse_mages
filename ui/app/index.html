@@ -2587,42 +2587,25 @@ function renderWorld(f) {
   // civilization first; economic animation returns as region-bound weather,
   // not another radial diagram pasted across the terrain.
 
-  // At this scale individual bodies become an unreadable pile. Group them by
-  // species into six legible cohorts around the academy city; dossiers retain
-  // the individual view elsewhere.
-  const cohorts = new Map();
-  for (const wm of worldMages) {
-    const cohort = cohorts.get(wm.species) || { count: 0, knowledge: 0 };
-    cohort.count += 1; cohort.knowledge += wm.knows; cohorts.set(wm.species, cohort);
-  }
-  // Mages are agents, not bubbles: each cohort sends walkers strolling the
-  // road network on closed loops, with the live count riding as a tag.
+  // Every living mage is an agent in the realm: one walker per mage strolling
+  // the road network. No counts — the figures themselves are the mages.
   const AW = 704, AH = 862;
-  [...cohorts.entries()].forEach(([speciesId, cohort], ci) => {
-    const species = session.content.species.find(s => s.speciesId === speciesId);
-    const img = spriteImages.get(speciesId);
-    const loop = WALK_LOOPS[speciesId % WALK_LOOPS.length];
-    const walkers = Math.min(3, Math.max(1, cohort.count));
-    for (let k = 0; k < walkers; k += 1) {
-      const t = time * loop.speed + ci * 0.17 + k / walkers;
-      const pt = walkPointAt(loop, t);
-      const x = pt.x * (W / AW), y = pt.y * (H / AH) + Math.sin(time * 6 + ci + k) * 1.2;
-      const size = Math.max(14, (spriteSizes.get(species?.id) || 20) * 0.8);
-      wCtx.save();
-      wCtx.fillStyle = isDark ? 'rgba(0,0,0,.4)' : 'rgba(30,24,12,.28)';
-      wCtx.beginPath(); wCtx.ellipse(x, y + size * .42, size * .34, size * .12, 0, 0, Math.PI * 2); wCtx.fill();
-      wCtx.translate(x, y);
-      if (pt.dx < 0) wCtx.scale(-1, 1);
-      if (img?.complete && img.naturalWidth > 0) wCtx.drawImage(img, -size / 2, -size / 2, size, size);
-      wCtx.restore();
-      if (k === 0) {
-        wCtx.save();
-        wCtx.fillStyle = isDark ? '#f0dfaa' : '#49371f'; wCtx.font = '700 9px ui-monospace,monospace'; wCtx.textAlign = 'center';
-        wCtx.shadowColor = isDark ? 'rgba(0,0,0,.85)' : 'rgba(238,228,190,.9)'; wCtx.shadowBlur = 3;
-        wCtx.fillText(`${species?.name || 'Mages'} ×${cohort.count}`, x, y - size * .62); wCtx.shadowBlur = 0;
-        wCtx.restore();
-      }
-    }
+  worldMages.forEach((wm, i) => {
+    const species = session.content.species.find(s => s.speciesId === wm.species);
+    const img = spriteImages.get(wm.species);
+    if (!img?.complete || !img.naturalWidth) return;
+    const loop = WALK_LOOPS[i % WALK_LOOPS.length];
+    const t = time * loop.speed + (i * 0.381966) % 1;
+    const pt = walkPointAt(loop, t);
+    const x = pt.x * (W / AW), y = pt.y * (H / AH) + Math.sin(time * 6 + i) * 1.2;
+    const size = Math.max(14, (spriteSizes.get(species?.id) || 20) * 0.8);
+    wCtx.save();
+    wCtx.fillStyle = isDark ? 'rgba(0,0,0,.4)' : 'rgba(30,24,12,.28)';
+    wCtx.beginPath(); wCtx.ellipse(x, y + size * .42, size * .34, size * .12, 0, 0, Math.PI * 2); wCtx.fill();
+    wCtx.translate(x, y);
+    if (pt.dx < 0) wCtx.scale(-1, 1);
+    wCtx.drawImage(img, -size / 2, -size / 2, size, size);
+    wCtx.restore();
   });
   const campus = 78;
 
