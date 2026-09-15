@@ -250,7 +250,6 @@ function drawAcademy(ctx,model,p,dark) {
   const inst=model.institutions||{},universities=Math.max(0,finite(inst.universities));
   const {x,y,width}=LANDMARK_SOCKETS.academy;
   ctx.save();ctx.fillStyle=dark?'rgba(225,199,111,.12)':'rgba(229,204,116,.22)';ctx.beginPath();ctx.ellipse(x,y+27,52,17,0,0,TAU);ctx.fill();
-  ctx.strokeStyle=p.wall;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,57,46,-.06,0,TAU);ctx.stroke();
   drawAsset(ctx,'academy',x,y,width,1);
   text(ctx,universities?`${universities} ACADEM${universities===1?'Y':'IES'}`:'ACADEMIC COMMONS',x,y+39,{align:'center',font:'700 10px ui-monospace, monospace',color:dark?'#fff0bd':'#4b391c'});
   const cap=Math.max(0,finite(inst.capacity)),lib=Math.max(0,finite(inst.libraryDepth)),grim=Math.max(0,finite(inst.grimoires));
