@@ -1023,6 +1023,7 @@ html, body { height: 100%; overflow: hidden; }
 
 import { mountThemeControl } from '../shared/theme.js';
 import { openSession, reconstructedCharge, units, mageVocabulary, candidateNamer } from '../shared/session.js';
+import { drawCivilizationAtlas } from './world-atlas-a.js';
 
 // ================================================================ BOOT
 const session = await openSession({ live: '' }).catch((e) => {
@@ -1034,6 +1035,7 @@ const session = await openSession({ live: '' }).catch((e) => {
 });
 if (!session) throw new Error('no session');
 const isLive = session.controls?.live === true;
+const worldVisualAudit = await fetch('./world-node-visual-audit.json').then(r => r.ok ? r.json() : null).catch(() => null);
 
 const el = (id) => document.getElementById(id);
 
@@ -2227,18 +2229,31 @@ const wCtx = worldCanvas.getContext('2d');
 const worldMages = [];
 let worldTick = -1;
 const worldMotion = { started: performance.now(), lastTick: -1, pulseAt: -10, pulseKind: 'quiet', discoveries: 0, books: 0 };
+let worldAnimationFrame = null;
+let currentWorldFrame = null;
+function scheduleWorldFrame(frame = currentWorldFrame) {
+  currentWorldFrame = frame;
+  if (state.tab !== 'world' || worldAnimationFrame !== null || !currentWorldFrame) return;
+  worldAnimationFrame = requestAnimationFrame(() => {
+    worldAnimationFrame = null;
+    if (state.tab === 'world') renderWorld(currentWorldFrame);
+  });
+}
 
-const spriteImages = {};
-const speciesFiles = ['human', 'elf', 'dwarf', 'draconic', 'gnome', 'orc'];
-speciesFiles.forEach((name, i) => {
+const spriteImages = new Map();
+const spriteSizes = new Map([
+  ['human',20], ['elf',20], ['dwarf',18], ['draconic',28], ['gnome',14], ['orc',22],
+]);
+for (const species of session.content.species || []) {
   const img = new Image();
-  img.src = 'assets/' + name + '-south.png';
-  spriteImages[i] = img;
-});
-const uniImg = new Image(); uniImg.src = 'assets/university.png';
-const portalImg = new Image(); portalImg.src = 'assets/portal.png';
+  img.src = `assets/${species.id}-south.png`;
+  img.addEventListener('load', () => { if (state.tab === 'world') scheduleWorldFrame(); });
+  spriteImages.set(species.speciesId, img);
+}
+
 
 const ROLE_LABELS = ['researcher','warden','professor','raider'];
+const GOAL = { IDLE:0, RESEARCH:1, REDISCOVER:2, SEEK_TEACHING:3, TEACH:4, SCRIBE:5, AFFILIATE:6, WARD:7, RAID:8, APPLY_MAGIC:9, PRACTICE:10, SUSTAIN:11 };
 const TERRITORIES = [
   {id:'river-delta', name:'THE RIVER DELTA', cx:.19, cy:.70, rx:.15, ry:.20, fill:'#779876', edge:'#4c745f'},
   {id:'arable-lowland', name:'THE ARABLE LOWLAND', cx:.45, cy:.56, rx:.27, ry:.27, fill:'#9da66b', edge:'#72864d'},
@@ -2321,6 +2336,130 @@ function drawFlowingRiver(ctx, W, H, palette, time) {
   ctx.restore();
 }
 
+const ECON_KIND = {
+  food:    {label:'FOOD',    color:'#82b36f', source:[.42,.65], glyph:'grain'},
+  stone:   {label:'STONE',   color:'#b29272', source:[.84,.30], glyph:'quarry'},
+  vellum:  {label:'VELLUM',  color:'#d5b55f', source:[.19,.31], glyph:'hide'},
+  labor:   {label:'LABOR',   color:'#6aa5d6', source:[.39,.59], glyph:'hands'},
+  essence: {label:'ESSENCE', color:'#ad86d0', source:[.64,.24], glyph:'spark'},
+  insight: {label:'INSIGHT', color:'#55c7aa', source:[.44,.50], glyph:'eye'},
+  passage: {label:'PASSAGE', color:'#9b83da', source:[.88,.63], glyph:'gate'},
+};
+const ECON_KINDS = Object.keys(ECON_KIND);
+const CLAIMANT_POINT = {
+  subsistence:[.34,.69], casting:[.50,.45], teaching:[.49,.53], libraryUpkeep:[.43,.47],
+  scribing:[.39,.53], construction:[.55,.57], refining:[.74,.37], constructionLabor:[.54,.61],
+};
+
+function compactFlow(value) {
+  const n = Number(value) || 0;
+  if (n >= 1000) return `${(n/1000).toFixed(n >= 10000 ? 0 : 1)}k`;
+  if (n >= 100) return n.toFixed(0);
+  return n.toFixed(n >= 10 ? 1 : 2);
+}
+function rgba(hex, alpha) {
+  const h = hex.replace('#','');
+  const n = parseInt(h.length === 3 ? [...h].map(c=>c+c).join('') : h, 16);
+  return `rgba(${n>>16},${(n>>8)&255},${n&255},${alpha})`;
+}
+function economyNode(ctx, x, y, meta, amount, dark) {
+  const active = amount > 0;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.fillStyle = dark ? 'rgba(7,13,12,.82)' : 'rgba(247,239,213,.86)';
+  ctx.strokeStyle = rgba(meta.color, active ? .88 : .35);
+  ctx.lineWidth = active ? 1.4 : .8;
+  ctx.beginPath(); ctx.arc(0,0,active ? 8 : 5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = meta.color; ctx.globalAlpha = active ? .95 : .45;
+  if (meta.glyph === 'grain') { for(let i=-2;i<=2;i+=2) ctx.fillRect(i,-3,1,6); }
+  else if (meta.glyph === 'quarry') { ctx.beginPath(); ctx.moveTo(-4,3);ctx.lineTo(-1,-4);ctx.lineTo(4,2);ctx.closePath();ctx.fill(); }
+  else if (meta.glyph === 'gate') { ctx.beginPath();ctx.arc(0,1,3.5,Math.PI,0);ctx.stroke();ctx.fillRect(-4,1,1,4);ctx.fillRect(3,1,1,4); }
+  else if (meta.glyph === 'eye') { ctx.beginPath();ctx.ellipse(0,0,4,2.2,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(0,0,1.2,0,Math.PI*2);ctx.fill(); }
+  else if (meta.glyph === 'spark') { ctx.fillRect(-.6,-4,1.2,8);ctx.fillRect(-4,-.6,8,1.2); }
+  else if (meta.glyph === 'hands') { ctx.fillRect(-3,-2,2,5);ctx.fillRect(1,-2,2,5); }
+  else { ctx.fillRect(-3,-2,6,4); }
+  ctx.restore();
+}
+function movingFlow(ctx, from, to, color, amount, time, shortfall = false) {
+  if (amount <= 0) return;
+  const bend = Math.min(36, Math.abs(to[0]-from[0])*.18 + 9);
+  const cx=(from[0]+to[0])/2, cy=(from[1]+to[1])/2-bend;
+  ctx.save();
+  ctx.lineCap='round';
+  ctx.strokeStyle=rgba(color,shortfall?.32:.56); ctx.lineWidth=Math.min(4.2, .7+Math.sqrt(amount)*.55);
+  if(shortfall) ctx.setLineDash([3,5]);
+  ctx.beginPath();ctx.moveTo(...from);ctx.quadraticCurveTo(cx,cy,...to);ctx.stroke();
+  // Direction must survive a screenshot: particles animate, arrowheads explain.
+  const tip=.72, u=1-tip;
+  const ax=u*u*from[0]+2*u*tip*cx+tip*tip*to[0], ay=u*u*from[1]+2*u*tip*cy+tip*tip*to[1];
+  const dx=2*u*(cx-from[0])+2*tip*(to[0]-cx), dy=2*u*(cy-from[1])+2*tip*(to[1]-cy), al=Math.hypot(dx,dy)||1;
+  ctx.fillStyle=color;ctx.globalAlpha=shortfall?.42:.74;ctx.beginPath();ctx.moveTo(ax+dx/al*4,ay+dy/al*4);ctx.lineTo(ax-dx/al*3-dy/al*3,ay-dy/al*3+dx/al*3);ctx.lineTo(ax-dx/al*3+dy/al*3,ay-dy/al*3-dx/al*3);ctx.closePath();ctx.fill();
+  if(!shortfall){
+    const speed=.10+Math.min(.26,amount/80), phase=(time*speed)%1;
+    for(let i=0;i<3;i++){
+      const t=(phase+i/3)%1, u=1-t;
+      const x=u*u*from[0]+2*u*t*cx+t*t*to[0], y=u*u*from[1]+2*u*t*cy+t*t*to[1];
+      ctx.fillStyle=color;ctx.globalAlpha=.5+.35*Math.sin(t*Math.PI);ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawEconomyNetwork(ctx,W,H,flow,stocks,time,dark,uniX,uniY) {
+  if(!flow || !stocks) return;
+  const academy=[uniX,uniY], market=[W*.34,H*.69], works=[W*.58,H*.59], refinery=[W*.74,H*.37];
+  // Land and applied magic are separated in the ledger. Showing both makes the
+  // fantasy legible: the country supplies a base; known magic amplifies it.
+  for(const kind of ECON_KINDS){
+    const meta=ECON_KIND[kind], source=[meta.source[0]*W,meta.source[1]*H];
+    const land=flow.land?.[kind]||0, applied=flow.applied?.[kind]||0;
+    const destination=kind==='food'?market:kind==='stone'||kind==='labor'?works:kind==='passage'?[W*.88,H*.63]:academy;
+    movingFlow(ctx,source,destination,meta.color,land,time);
+    if(applied>0){
+      // The thin dashed line is magical influence, not a second material flow.
+      // The quantified faucet still travels from the producing place to stock.
+      ctx.save();ctx.strokeStyle=rgba(meta.color,.48);ctx.lineWidth=.8;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(...academy);ctx.lineTo(...source);ctx.stroke();ctx.restore();
+      movingFlow(ctx,source,destination,meta.color,applied,time+.8);
+      ctx.save();ctx.strokeStyle=rgba(meta.color,.30);ctx.lineWidth=4;ctx.beginPath();ctx.arc(source[0],source[1],12+Math.min(9,Math.sqrt(applied)*4),0,Math.PI*2);ctx.stroke();ctx.restore();
+    }
+    economyNode(ctx,source[0],source[1],meta,(flow.faucet?.[kind]||0),dark);
+  }
+  // Actual claimant rows decide where the civilization consumes each stock.
+  for(const claim of flow.claimants||[]){
+    const point=CLAIMANT_POINT[claim.claimant]||academy, target=[point[0]*W,point[1]*H];
+    const source=claim.kind==='food'?market:claim.kind==='stone'||claim.kind==='labor'?works:academy;
+    movingFlow(ctx,source,target,ECON_KIND[claim.kind]?.color||'#aaa',claim.paid,time+1.4,claim.shortfall>0);
+  }
+  const hub=(point,title,sub)=>{
+    ctx.save();ctx.fillStyle=dark?'rgba(8,14,13,.78)':'rgba(246,237,210,.82)';ctx.strokeStyle=dark?'rgba(238,219,173,.31)':'rgba(64,56,35,.29)';
+    ctx.fillRect(point[0]-27,point[1]-9,54,18);ctx.strokeRect(point[0]-.5-27,point[1]-.5-9,55,19);
+    ctx.fillStyle=dark?'#e8dcc2':'#3d3a2c';ctx.font='600 7px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText(title,point[0],point[1]-1);
+    ctx.fillStyle=dark?'rgba(232,220,194,.55)':'rgba(61,58,44,.58)';ctx.font='6.5px ui-monospace,monospace';ctx.fillText(sub,point[0],point[1]+6);ctx.restore();
+  };
+  hub(market,'SETTLEMENT',`food ${compactFlow(stocks.food)}`); hub(works,'WORKS',`stone ${compactFlow(stocks.stone)}`); hub(refinery,'REFINERY',`ess ${compactFlow(stocks.essence)}`);
+  // A ledger cartouche names every stock and its live net delta. It is part of
+  // the map, not a second dashboard: colors match every route above.
+  const boxW=Math.min(156,W*.24), boxX=W-boxW-10, boxY=10, rowH=14;
+  ctx.save();ctx.fillStyle=dark?'rgba(7,12,12,.88)':'rgba(246,238,215,.9)';ctx.strokeStyle=dark?'rgba(232,216,181,.28)':'rgba(61,58,40,.28)';ctx.fillRect(boxX,boxY,boxW,25+rowH*ECON_KINDS.length);ctx.strokeRect(boxX+.5,boxY+.5,boxW-1,24+rowH*ECON_KINDS.length);
+  ctx.fillStyle=dark?'#eadfc6':'#343226';ctx.font='600 8px ui-monospace,monospace';ctx.fillText('THE LIVING ECONOMY',boxX+9,boxY+13);
+  ctx.fillStyle=dark?'rgba(234,223,198,.48)':'rgba(52,50,38,.52)';ctx.font='6.5px ui-monospace,monospace';ctx.fillText('stock                 this month',boxX+9,boxY+22);
+  ECON_KINDS.forEach((kind,i)=>{const meta=ECON_KIND[kind],y=boxY+34+i*rowH,net=(flow.faucet?.[kind]||0)-(flow.sink?.[kind]||0);ctx.fillStyle=meta.color;ctx.fillRect(boxX+9,y-5,5,5);ctx.font='7px ui-monospace,monospace';ctx.fillText(meta.label,boxX+19,y);ctx.textAlign='right';ctx.fillStyle=dark?'#e9dfca':'#363328';ctx.fillText(compactFlow(stocks[kind]),boxX+boxW-46,y);ctx.fillStyle=net<0?'#cf6969':'#72ba83';ctx.fillText(`${net>=0?'+':'−'}${compactFlow(Math.abs(net))}`,boxX+boxW-9,y);ctx.textAlign='left';});ctx.restore();
+  const magicTotal=ECON_KINDS.reduce((n,k)=>n+(flow.applied?.[k]||0),0);
+  const groundTotal=['food','stone','vellum'].reduce((n,k)=>n+(flow.land?.[k]||0),0), laborAllocated=flow.land?.labor||0;
+  ctx.save();ctx.fillStyle=dark?'rgba(7,12,12,.82)':'rgba(246,238,215,.86)';ctx.strokeStyle='rgba(173,134,208,.54)';ctx.fillRect(10,10,185,48);ctx.strokeRect(10.5,10.5,184,47);
+  ctx.fillStyle=dark?'#eadfc6':'#343226';ctx.font='600 8px ui-monospace,monospace';ctx.fillText('MAGIC IN THE ECONOMY',19,23);ctx.font='7px ui-monospace,monospace';ctx.fillStyle='#ad86d0';ctx.fillText(`arcane output       +${compactFlow(magicTotal)}`,19,34);ctx.fillStyle='#82a67b';ctx.fillText(`land output         +${compactFlow(groundTotal)}`,19,44);ctx.fillStyle='#6aa5d6';ctx.fillText(`labor allocated      ${compactFlow(laborAllocated)}`,19,54);ctx.restore();
+}
+
+function buildAtlasModel(f,W,H,dark,time) {
+  const academy=f.academy();
+  const nodeIdToSlug=new Map((session.content.nodes||[]).map(node=>[node.nodeId,String(node.id)]));
+  const knownNodeIds=new Set(),copiesByNodeId=new Map(),activeGoalNodeIds=new Set();
+  const addCopy=(numericId,copies=1)=>{const id=nodeIdToSlug.get(numericId);if(!id)return;knownNodeIds.add(id);copiesByNodeId.set(id,(copiesByNodeId.get(id)||0)+Math.max(1,Number(copies)||1));};
+  if(academy) for(const handle of academy.handles){const dossier=academy.university(handle);for(const entry of dossier?.roster||[])for(const nodeId of entry.nodeIds||[])addCopy(nodeId);for(const entry of dossier?.shelf||[])addCopy(entry.nodeId,entry.copies);}
+  const projectedMages=new Map([...Object.entries(f.raw.academy?.mages||{}),...Object.entries(f.raw.candidateDetail?.mages||{})]);
+  for(const mage of projectedMages.values()){const id=nodeIdToSlug.get(mage.goal?.targetNodeId);if(id)activeGoalNodeIds.add(id);}
+  return {W,H,dark,time,auditNodes:worldVisualAudit?.nodes||[],knownNodeIds,copiesByNodeId,activeGoalNodeIds,institutions:f.institutions(),populace:{mages:f.mageBuckets().reduce((sum,b)=>sum+b.living,0)},resources:f.resources(),flow:f.flow()};
+}
+
 function renderWorld(f) {
   resizeWorldCanvas();
   const W = worldCanvas._w, H = worldCanvas._h;
@@ -2331,11 +2470,13 @@ function renderWorld(f) {
   const mageData = cd.mages ? Object.values(cd.mages) : [];
   const inst = f.institutions();
   const kCells = f.knowledge();
-  const formLight = worldFormLight(kCells);
+  const flow = f.flow();
+  const stocks = f.raw.stocks ? Object.fromEntries(Object.entries(f.raw.stocks).map(([kind,value]) => [kind, units(value)])) : null;
+  const frameTick = f.clock().worldTick;
 
-  // Sync world mages with data
-  if (f.raw.flow?.worldTick !== worldTick) {
-    worldTick = f.raw.flow?.worldTick ?? 0;
+  // Entity refresh follows the frame, independently of the optional ledger.
+  if (frameTick !== worldTick) {
+    worldTick = frameTick;
     const known = kCells.reduce((sum, c) => sum + c.nodesKnown, 0);
     if (worldMotion.lastTick >= 0) {
       worldMotion.pulseAt = time;
@@ -2382,126 +2523,39 @@ function renderWorld(f) {
   const palette = isDark
     ? {paper:'#101817', sea:'#142423', coast:'#466158', ink:'#e6dac0', rule:'rgba(232,216,181,.13)', river:'#4f99a0', road:'#c49c5c', academy:'#d6c99e', roof:'#714a3d'}
     : {paper:'#dcd2b6', sea:'#b8cec7', coast:'#789887', ink:'#383629', rule:'rgba(61,58,40,.12)', river:'#4b8e9b', road:'#98713c', academy:'#e8dfc8', roof:'#8d5544'};
-  wCtx.fillStyle = palette.sea;
-  wCtx.fillRect(0, 0, W, H);
-  const wash = wCtx.createRadialGradient(W*.48,H*.5,20,W*.48,H*.5,Math.max(W,H)*.78);
-  wash.addColorStop(0, isDark ? 'rgba(55,82,69,.30)' : 'rgba(255,249,222,.38)'); wash.addColorStop(1, 'rgba(0,0,0,.10)');
-  wCtx.fillStyle = wash; wCtx.fillRect(0,0,W,H);
-  // Knowledge is weather here. A form with deep roots in the library quietly
-  // recolours the country; Mentem, for example, makes the whole place think teal.
-  for (const light of formLight) {
-    const strength = Math.min(.18, .025 + Math.sqrt(light.share) * .11);
-    const glow = wCtx.createRadialGradient(uniX, uniY, 8, uniX, uniY, Math.max(W,H) * (.45 + light.share * .18));
-    glow.addColorStop(0, light.hue + Math.round(strength * 255).toString(16).padStart(2, '0'));
-    glow.addColorStop(1, light.hue + '00');
-    wCtx.fillStyle = glow; wCtx.fillRect(0, 0, W, H);
-  }
-  // Fine cartographic grain, deterministically placed.
-  wCtx.fillStyle = isDark ? 'rgba(236,223,184,.045)' : 'rgba(63,55,34,.055)';
-  for (let i=0;i<340;i++) wCtx.fillRect(mapNoise(i*3)*W, mapNoise(i*3+1)*H, 1, 1);
+  // Civilization-scale systems atlas: broad functional districts and aggregated
+  // known arts, with explicit schematic semantics instead of invented geography.
+  drawCivilizationAtlas(wCtx,buildAtlasModel(f,W,H,isDark,time));
 
-  // Territory silhouettes and their hairline borders.
-  for (const t of TERRITORIES) {
-    wCtx.save();
-    organicTerritory(wCtx,t,W,H); wCtx.fillStyle = t.fill;
-    if (isDark) wCtx.globalAlpha=.60;
-    wCtx.fill();
-    wCtx.globalAlpha=1; organicTerritory(wCtx,t,W,H); wCtx.strokeStyle = isDark ? 'rgba(223,209,171,.34)' : 'rgba(55,70,48,.48)'; wCtx.lineWidth=1; wCtx.stroke();
-    wCtx.restore();
-  }
+  // The detailed ledger stays in the right rail. The world itself shows a
+  // civilization first; economic animation returns as region-bound weather,
+  // not another radial diagram pasted across the terrain.
 
-  // Lowland fields: rounded, imperfect parcels in the most populous territory.
-  wCtx.save(); organicTerritory(wCtx,TERRITORIES[1],W,H); wCtx.clip();
-  for (let i=0;i<30;i++) { const x=W*(.24+mapNoise(i*7)*.43), y=H*(.34+mapNoise(i*7+2)*.43); const fw=12+mapNoise(i+81)*25, fh=7+mapNoise(i+93)*17;
-    wCtx.save(); wCtx.translate(x,y); wCtx.rotate((mapNoise(i+112)-.5)*.35); wCtx.fillStyle=['#c3bd79','#879b5e','#b6a86b','#d0c58b'][i%4]; wCtx.globalAlpha=isDark?.34:.48; wCtx.fillRect(-fw/2,-fh/2,fw,fh); wCtx.strokeStyle=palette.rule; wCtx.strokeRect(-fw/2,-fh/2,fw,fh);
-    wCtx.strokeStyle=isDark?'rgba(235,221,151,.20)':'rgba(78,93,44,.25)'; wCtx.lineWidth=.55;
-    for(let row=-fh/2+2;row<fh/2;row+=3){ wCtx.beginPath(); wCtx.moveTo(-fw/2+2,row); wCtx.lineTo(fw/2-2,row); wCtx.stroke(); } wCtx.restore(); }
-  wCtx.restore();
-
-  // Forest canopy: consistent clusters, with a few visible paths beneath.
-  const forest = TERRITORIES[3];
-  for (let i = 0; i < 80; i++) {
-    const fx = W*(forest.cx-forest.rx*.78+mapNoise(i*5)*forest.rx*1.56), fy=H*(forest.cy-forest.ry*.82+mapNoise(i*5+1)*forest.ry*1.62);
-    const sway = Math.sin(time * .72 + i * 1.9) * (.45 + mapNoise(i+72) * .8);
-    wCtx.fillStyle = i%3 ? (isDark ? '#234a3a' : '#3e654a') : (isDark ? '#315c45' : '#547654');
-    wCtx.beginPath();
-    const r=2+mapNoise(i+22)*3; wCtx.ellipse(fx+sway,fy,r,r*.86,0,0,Math.PI*2);
-    wCtx.fill();
-  }
-
-  // Uplands get long grazing contours; the highlands get dry stone and escarpments.
-  wCtx.strokeStyle=isDark?'rgba(232,218,177,.17)':'rgba(82,70,49,.24)'; wCtx.lineWidth=1;
-  for(let i=0;i<8;i++){ const y=H*(.18+i*.045); wCtx.beginPath(); wCtx.moveTo(W*.53,y); wCtx.quadraticCurveTo(W*.66,y-12,W*.80,y+3); wCtx.stroke(); }
-  const waste = TERRITORIES[4];
-  for (let i = 0; i < 34; i++) {
-    const rx=W*(waste.cx-waste.rx*.72+mapNoise(i*9)*waste.rx*1.45), ry=H*(waste.cy-waste.ry*.82+mapNoise(i*9+3)*waste.ry*1.62);
-    wCtx.fillStyle = isDark ? '#5f625f' : '#716b64';
-    wCtx.beginPath();
-    wCtx.arc(rx, ry, 1 + mapNoise(i+33)*3, 0, Math.PI * 2);
-    wCtx.fill();
-  }
-
-  drawFlowingRiver(wCtx, W, H, palette, time);
-
-  // Names are restrained survey marks: present for orientation, never UI labels pasted on top.
-  mapLabel(wCtx,TERRITORIES[3].name,W*.18,H*.12,isDark);
-  mapLabel(wCtx,TERRITORIES[2].name,W*.66,H*.16,isDark);
-  mapLabel(wCtx,TERRITORIES[4].name,W*.86,H*.10,isDark);
-  mapLabel(wCtx,TERRITORIES[1].name,W*.43,H*.77,isDark);
-  mapLabel(wCtx,TERRITORIES[0].name,W*.16,H*.88,isDark);
-
-  mapRoad(wCtx, [[W*.11,H*.23],[W*.29,H*.34],[uniX,uniY],[W*.67,H*.31],[W*.84,H*.38]],isDark);
-  mapRoad(wCtx, [[uniX,uniY],[W*.29,H*.73],[W*.18,H*.79]],isDark);
-
-  // The academy sprite anchors the university compound at its established location.
-  const campus=52+Math.min(22,inst.capacity*.12);
-  const uniSize = 144;
-  wCtx.drawImage(uniImg, uniX - uniSize / 2, uniY - uniSize / 2, uniSize, uniSize);
-  mapLabel(wCtx,'THE UNIVERSITY',uniX,uniY+campus*.62,isDark);
-
-  // Portal at the edge
-  const portalX = W * 0.88, portalY = H * 0.63;
-  const portalSize = 96;
-  wCtx.drawImage(portalImg, portalX - portalSize / 2, portalY - portalSize / 2, portalSize, portalSize);
-  wCtx.fillStyle = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)';
-  wCtx.font = '8px ui-monospace, monospace'; wCtx.fillText('THE GATE', portalX - 17, portalY + 25);
-
-  // Knowledge circulates around the archive rather than sitting as an icon.
-  for (const light of formLight) for (let p = 0; p < Math.min(4, 1 + Math.ceil(light.nodes / 5)); p++) {
-    const orbit = time * (.18 + p * .025) + p * 2.1 + light.form.length;
-    const px = uniX + Math.sin(orbit) * (22 + p * 12), py = uniY + Math.cos(orbit * 1.19) * (15 + p * 9);
-    wCtx.fillStyle = light.hue; wCtx.globalAlpha = .12 + light.share * .28;
-    wCtx.beginPath(); wCtx.arc(px, py, 1 + light.share * 2, 0, Math.PI * 2); wCtx.fill();
-  }
-
-  // Professors (and active teachers) make a small, legible social geometry.
-  const conversants = worldMages.filter(wm => wm.role === 2 || wm.goal === 3 || wm.goal === 4);
-  wCtx.save(); wCtx.strokeStyle = isDark ? 'rgba(223,192,120,.34)' : 'rgba(111,82,39,.28)'; wCtx.lineWidth = .65;
-  for (let i = 0; i + 1 < conversants.length; i += 2) { wCtx.beginPath(); wCtx.moveTo(conversants[i].x, conversants[i].y); wCtx.lineTo(conversants[i+1].x, conversants[i+1].y); wCtx.stroke(); }
-  wCtx.restore();
-
-  // Draw species-specific mage sprites.
+  // At this scale individual bodies become an unreadable pile. Group them by
+  // species into six legible cohorts around the academy city; dossiers retain
+  // the individual view elsewhere.
+  const cohorts = new Map();
   for (const wm of worldMages) {
-    const stride=Math.sin(time*1.8+wm.phase)*1.2;
-    wCtx.globalAlpha = .94;
-    const img = spriteImages[wm.species];
-    const spriteSize = [20, 20, 18, 28, 14, 22][wm.species] || 20;
-    wCtx.drawImage(img, wm.x - spriteSize / 2, wm.y + stride * .25 - spriteSize / 2, spriteSize, spriteSize);
-    // A working scriptorium catches the light like a pen stroke; research seeks upward.
-    if (wm.goal === 5) {
-      const ink = .25 + .55 * Math.max(0, Math.sin(time * 5 + wm.phase));
-      wCtx.strokeStyle = isDark ? `rgba(235,218,160,${ink})` : `rgba(92,66,33,${ink})`; wCtx.lineWidth = .7;
-      wCtx.beginPath(); wCtx.moveTo(wm.x-4,wm.y+2); wCtx.quadraticCurveTo(wm.x,wm.y-3,wm.x+4,wm.y+1); wCtx.stroke();
-    }
-    if ((wm.goal === 1 || wm.goal === 2) && Math.sin(time*2.7+wm.phase)>.76) {
-      wCtx.fillStyle = isDark ? '#12B8C6' : '#0a8a98';
-      wCtx.globalAlpha = 0.7;
-      wCtx.beginPath();
-      wCtx.arc(wm.x + Math.cos(time*1.4+wm.phase)*5, wm.y - 5, 1.2, 0, Math.PI * 2);
-      wCtx.fill();
-    }
-    wCtx.globalAlpha = 1;
+    const cohort = cohorts.get(wm.species) || { count: 0, knowledge: 0 };
+    cohort.count += 1; cohort.knowledge += wm.knows; cohorts.set(wm.species, cohort);
   }
+  const cohortSites = new Map([
+    [1,[.18,.37]], [2,[.28,.31]], [3,[.57,.30]],
+    [4,[.68,.38]], [5,[.58,.52]], [6,[.25,.53]],
+  ]);
+  [...cohorts.entries()].forEach(([speciesId, cohort]) => {
+    const [px,py] = cohortSites.get(speciesId) || [.18,.58];
+    const x=W*px,y=H*py, species=session.content.species.find(s=>s.speciesId===speciesId);
+    const img=spriteImages.get(speciesId), size=Math.max(24,(spriteSizes.get(species?.id)||20)*1.35);
+    wCtx.save();
+    wCtx.fillStyle=isDark?'rgba(12,24,25,.82)':'rgba(238,224,184,.88)';
+    wCtx.strokeStyle=isDark?'rgba(229,205,133,.62)':'rgba(82,63,31,.58)';wCtx.lineWidth=1.5;
+    wCtx.beginPath();wCtx.arc(x,y,18,0,Math.PI*2);wCtx.fill();wCtx.stroke();
+    if(img?.complete&&img.naturalWidth>0)wCtx.drawImage(img,x-size/2,y-size/2-2,size,size);
+    wCtx.fillStyle=isDark?'#f0dfaa':'#49371f';wCtx.font='700 11px ui-monospace,monospace';wCtx.textAlign='center';wCtx.fillText(`${species?.name||'Mages'} ×${cohort.count}`,x,y+31);
+    wCtx.restore();
+  });
+  const campus = 78;
 
   // Every advancing month has a visible downbeat. Real completions make it ring brighter.
   const pulseAge = time - worldMotion.pulseAt;
@@ -2516,15 +2570,8 @@ function renderWorld(f) {
     }
   }
 
-  // Cartouche: the map's factual complement, without dashboard clutter.
-  wCtx.fillStyle=isDark?'rgba(10,16,15,.72)':'rgba(244,237,213,.72)'; wCtx.fillRect(10,H-31,Math.min(310,W-20),21);
-  wCtx.strokeStyle=isDark?'rgba(224,207,164,.30)':'rgba(71,60,39,.28)'; wCtx.strokeRect(10.5,H-30.5,Math.min(310,W-20)-1,20);
-  wCtx.fillStyle=palette.ink; wCtx.font='9px ui-monospace, monospace';
-  wCtx.fillText(`${worldMages.length} MAGES  ·  ${inst.libraryDepth} NODES  ·  ${inst.grimoires} GRIMOIRES`,17,H-17);
-  mapLabel(wCtx,'FIVE TERRITORIES · ONE CIVILIZATION',W*.50,H-12,isDark);
-
-  // Animate
-  if (state.tab === 'world') requestAnimationFrame(() => renderWorld(f));
+  // One animation chain only; ordinary paint calls merely update its frame.
+  scheduleWorldFrame(f);
 }
 
 // ================================================================ INITIAL PAINT
