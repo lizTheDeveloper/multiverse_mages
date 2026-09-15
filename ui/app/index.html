@@ -2607,7 +2607,7 @@ function renderWorld(f) {
       const t = time * loop.speed + ci * 0.17 + k / walkers;
       const pt = walkPointAt(loop, t);
       const x = pt.x * (W / AW), y = pt.y * (H / AH) + Math.sin(time * 6 + ci + k) * 1.2;
-      const size = Math.max(18, (spriteSizes.get(species?.id) || 20) * 1.05);
+      const size = Math.max(14, (spriteSizes.get(species?.id) || 20) * 0.8);
       wCtx.save();
       wCtx.fillStyle = isDark ? 'rgba(0,0,0,.4)' : 'rgba(30,24,12,.28)';
       wCtx.beginPath(); wCtx.ellipse(x, y + size * .42, size * .34, size * .12, 0, 0, Math.PI * 2); wCtx.fill();
