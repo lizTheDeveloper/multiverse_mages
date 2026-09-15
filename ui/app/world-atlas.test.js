@@ -2,9 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  BRIDGE,
   DISTANT_HOUSE_CANDIDATES,
   LANDMARK_SOCKETS,
+  ROAD_SEGMENTS,
   footprintIntersectsRiver,
+  inBridgeCorridor,
   isValidSocket,
   isWaterPoint,
   riverBanksAt,
@@ -60,7 +63,54 @@ describe('canonical river geometry', () => {
       if (socket.surface === 'land') expect(isValidSocket(socket), socket.id).toBe(true);
     }
   });
+});
 
+describe('road and bridge geometry', () => {
+  // A route crossing the river is legitimate only inside the bridge deck.
+  function waterCrossings(points, halfWidth) {
+    const crossings = [];
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const steps = Math.ceil(
+        Math.hypot(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]) / 2,
+      ) + 1;
+      for (let s = 0; s <= steps; s += 1) {
+        const t = s / steps;
+        const x = points[i][0] + (points[i + 1][0] - points[i][0]) * t;
+        const y = points[i][1] + (points[i + 1][1] - points[i][1]) * t;
+        if (isWaterPoint(x, y, halfWidth) && !inBridgeCorridor(x, y, halfWidth)) {
+          crossings.push([Math.round(x), Math.round(y)]);
+        }
+      }
+    }
+    return crossings;
+  }
+
+  it('keeps every road segment on land outside the bridge corridor', () => {
+    for (const segment of ROAD_SEGMENTS) {
+      const stray = waterCrossings(segment.points, segment.width / 2 + 1);
+      expect(stray, `segment ${segment.id} crosses water at ${JSON.stringify(stray.slice(0, 3))}`).toEqual([]);
+    }
+  });
+
+  it('renders roads from the shared segment table', () => {
+    const body = functionBody('drawRoads');
+    expect(body).toMatch(/ROAD_SEGMENTS/);
+    expect(body).toMatch(/BRIDGE/);
+  });
+
+  it('declares a single bridge that spans both banks', () => {
+    const { left, right } = riverBanksAt(BRIDGE.y);
+    const reach = BRIDGE.width / 2 * Math.cos(BRIDGE.angle) + BRIDGE.height / 2 * Math.abs(Math.sin(BRIDGE.angle));
+    expect(BRIDGE.x - reach).toBeLessThan(left);
+    expect(BRIDGE.x + reach).toBeGreaterThan(right);
+    // The west-main road must actually stop at the west bank of that crossing.
+    const west = ROAD_SEGMENTS.find((segment) => segment.id === 'west-main');
+    const westEnd = west.points[west.points.length - 1];
+    expect(inBridgeCorridor(westEnd[0], westEnd[1], west.width / 2 + 2)).toBe(true);
+  });
+});
+
+describe('distant house determinism', () => {
   it('produces stable accepted distant-house candidates', () => {
     const accepted = DISTANT_HOUSE_CANDIDATES.filter(isValidSocket).map(({ x, y, width, height }) => [x, y, width, height]);
     expect(DISTANT_HOUSE_CANDIDATES.filter(isValidSocket).map(({ x, y, width, height }) => [x, y, width, height])).toEqual(accepted);

@@ -7,10 +7,12 @@
 // option) any later version.
 
 import {
+  BRIDGE,
   DISTANT_HOUSE_CANDIDATES,
   LANDMARK_SOCKETS,
   RIVER_LEFT,
   RIVER_RIGHT,
+  ROAD_SEGMENTS,
   footprintIntersectsRiver,
   isValidSocket,
 } from './world-atlas-geometry.js';
@@ -200,16 +202,20 @@ function drawRiver(ctx, p, dark) {
   text(ctx,'THE BROADWATER',451,593,{font:'italic 600 10px Georgia, serif',color:dark?'rgba(204,229,220,.7)':'rgba(31,80,87,.74)'});
 }
 
-function road(ctx, points, p, dark, width=7) {
-  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=dark?'rgba(27,25,20,.42)':'rgba(62,48,29,.24)';ctx.lineWidth=width+3;path(ctx,points);ctx.stroke();ctx.strokeStyle=p.road;ctx.lineWidth=width;path(ctx,points);ctx.stroke();ctx.strokeStyle=dark?'rgba(234,210,160,.20)':'rgba(255,236,181,.31)';ctx.lineWidth=1;ctx.setLineDash([4,9]);path(ctx,points);ctx.stroke();ctx.restore();
+function road(ctx, points, p, dark, width=3.5) {
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=dark?'rgba(27,25,20,.42)':'rgba(62,48,29,.24)';ctx.lineWidth=width+2;path(ctx,points);ctx.stroke();ctx.strokeStyle=p.road;ctx.lineWidth=width;path(ctx,points);ctx.stroke();ctx.strokeStyle=dark?'rgba(234,210,160,.20)':'rgba(255,236,181,.31)';ctx.lineWidth=1;ctx.setLineDash([4,9]);path(ctx,points);ctx.stroke();ctx.restore();
 }
+// Roads stop at the banks; the only water crossing is the declared bridge
+// corridor (BRIDGE from world-atlas-geometry.js), so no route floats
+// longitudinally through the Broadwater.
 function drawRoads(ctx, p, dark) {
-  road(ctx,[[62,572],[143,555],[219,520],[309,431],[405,447],[502,420],[607,402]],p,dark,6);
-  road(ctx,[[118,808],[172,747],[242,687],[304,625],[333,548],[309,431]],p,dark,6);
-  road(ctx,[[309,431],[392,542],[475,584],[552,649],[663,676]],p,dark,5);
-  road(ctx,[[405,447],[469,386],[532,330],[588,300]],p,dark,4);
-  // Stone bridges exist only at actual road crossings.
-  ctx.fillStyle=p.wall;ctx.strokeStyle=dark?'#4c4434':'#756342';ctx.lineWidth=1;[[386,443,75,16,.13],[385,548,58,14,.67]].forEach(q=>{ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(q[4]);ctx.fillRect(-q[2]/2,-q[3]/2,q[2],q[3]);ctx.strokeRect(-q[2]/2,-q[3]/2,q[2],q[3]);for(let x=-q[2]/2+8;x<q[2]/2;x+=10){ctx.beginPath();ctx.moveTo(x,-q[3]/2);ctx.lineTo(x,q[3]/2);ctx.stroke();}ctx.restore();});
+  for (const segment of ROAD_SEGMENTS) road(ctx,segment.points,p,dark,segment.width);
+  ctx.save();ctx.translate(BRIDGE.x,BRIDGE.y);ctx.rotate(BRIDGE.angle);
+  ctx.fillStyle=p.wall;ctx.strokeStyle=dark?'#4c4434':'#756342';ctx.lineWidth=1;
+  ctx.fillRect(-BRIDGE.width/2,-BRIDGE.height/2,BRIDGE.width,BRIDGE.height);
+  ctx.strokeRect(-BRIDGE.width/2,-BRIDGE.height/2,BRIDGE.width,BRIDGE.height);
+  for(let x=-BRIDGE.width/2+10;x<BRIDGE.width/2;x+=12){ctx.beginPath();ctx.moveTo(x,-BRIDGE.height/2);ctx.lineTo(x,BRIDGE.height/2);ctx.stroke();}
+  ctx.restore();
 }
 
 function house(ctx,x,y,s,p,roof=p.roof) {

@@ -87,9 +87,25 @@ export const LANDMARK_SOCKETS = Object.freeze({
   shrine: Object.freeze({ id: 'shrine', x: 531, y: 678, width: 54, height: 50, surface: 'land' }),
   townWest: Object.freeze({ id: 'town-west', x: 147, y: 551, width: 56, height: 48, surface: 'land' }),
   townEast: Object.freeze({ id: 'town-east', x: 507, y: 580, width: 50, height: 44, surface: 'land' }),
-  ley: Object.freeze({ id: 'ley', x: 370, y: 556, width: 64, height: 64, surface: 'overlay' }),
+  ley: Object.freeze({ id: 'ley', x: 285, y: 556, width: 64, height: 64, surface: 'overlay' }),
   ward: Object.freeze({ id: 'ward', x: 270, y: 431, width: 168, height: 168, surface: 'overlay' }),
 });
+
+// The single declared water crossing. Roads terminate at the banks and resume
+// on the far side; only this corridor may carry a route over the river.
+export const BRIDGE = Object.freeze({ x: 393, y: 443, width: 122, height: 16, angle: 0.1 });
+
+export const ROAD_SEGMENTS = Object.freeze([
+  Object.freeze({ id: 'west-main', width: 3.5, points: Object.freeze([[62,572],[143,555],[219,520],[270,431],[335,436]].map(Object.freeze)) }),
+  Object.freeze({ id: 'east-main', width: 3.5, points: Object.freeze([[455,443],[502,420],[607,402]].map(Object.freeze)) }),
+  Object.freeze({ id: 'south-academy', width: 3.5, points: Object.freeze([[118,808],[172,747],[242,687],[290,625],[300,560],[270,431]].map(Object.freeze)) }),
+  Object.freeze({ id: 'east-south', width: 3, points: Object.freeze([[455,443],[475,584],[552,649],[663,676]].map(Object.freeze)) }),
+  Object.freeze({ id: 'highland-branch', width: 2.5, points: Object.freeze([[455,443],[469,386],[532,330],[588,300]].map(Object.freeze)) }),
+]);
+
+export function inBridgeCorridor(x, y, padding = 4) {
+  return Math.abs(x - BRIDGE.x) <= BRIDGE.width / 2 + padding && Math.abs(y - BRIDGE.y) <= BRIDGE.height / 2 + padding;
+}
 
 export function isValidSocket(socket) {
   if (socket.surface === 'overlay' || socket.surface === 'water') return true;
