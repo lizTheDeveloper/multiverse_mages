@@ -136,9 +136,16 @@ body.world-tab .sidebar-right .section { background: #f1eee4; }
 body.world-tab .sidebar-left button:not([aria-pressed="true"]),
 body.world-tab .sidebar-left .h[data-off="false"] { opacity: .65; }
 body.world-tab .sidebar-left .h[data-off="true"] { opacity: .48; }
+body.world-tab .axis-toggle[data-on="true"] {
+  background: color-mix(in srgb, var(--ctl-charged-bg) 42%, #f1eee4);
+  color: #2f4a45; border-color: rgba(56,64,55,.25); box-shadow: none;
+}
+body.world-tab .axis-toggle[data-on="false"] { opacity: .48; }
+body.world-tab .god-action { opacity: .72; }
 body.world-tab .sidebar-right .card,
 body.world-tab .sidebar-right .activity-feed,
-body.world-tab .sidebar-right .cell-detail { background: transparent; border-color: #d0c9b8; box-shadow: none; }
+body.world-tab .sidebar-right .cell-detail,
+body.world-tab .sidebar-right .uni-card { background: transparent; border-color: #d0c9b8; box-shadow: none; }
 body.world-tab .sidebar-left, body.world-tab .sidebar-right { font-size: 9px; line-height: 13px; }
 body.world-tab .sidebar-left h2, body.world-tab .sidebar-right h2,
 body.world-tab .sidebar-left .section-title, body.world-tab .sidebar-right .section-title { font-size: 9px; letter-spacing: .12em; }
