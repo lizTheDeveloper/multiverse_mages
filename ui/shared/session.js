@@ -746,8 +746,10 @@ export function mageVocabulary(content) {
   };
   const nodeName = (id) => nodeById.get(id)?.name ?? `node ${id}`;
 
-  /** Months into years, because a mage's age is only ever discussed in years. */
-  const age = (ticks) => (ticks >= 12 ? `${Math.floor(ticks / 12)}y` : `${ticks}mo`);
+  /** Months into years, because a mage's age is only ever discussed in years. A
+      mage whose ageTicks has not arrived (freshly spawned, or an economy
+      worker) reads as zero rather than as "undefinedmo". */
+  const age = (ticks) => { const t = ticks ?? 0; return t >= 12 ? `${Math.floor(t / 12)}y` : `${t}mo`; };
 
   /** The loudest of the three §1.2 personality figures. Ties go to the first. */
   const temper = (m) => {
