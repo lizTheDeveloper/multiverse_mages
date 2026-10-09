@@ -492,16 +492,17 @@ burns closes the path until the universe raids again. Mechanically it is
 `ascension-looted-nodes` distinct looted nodes, read from `knowledge-provenance` — a row only a
 raid's write-back writes (`contracts.md` §1.5).
 
-The threshold is **one** looted node, and it was measured rather than chosen (2026-10-08, this
-branch merged over `raid-tuning` at `f88c8b9a`, `scripts/ascension-loot-probe.mjs`): a god who raids
-on purpose and then builds — `raid-then-open-then-build` against a live peer, seeds 11–16 — ascended
-in **2 of 6** runs, holding one and two looted nodes at the moment the path opened; at a threshold of
-two only **1 of 6** would have. The same bot pool that qualified in **23 of 87** headless runs without
-the conjunct qualifies in **0 of 87** with it, because a headless universe's only portal target is
-the stand-in rival and no raid on a stand-in has yet carried a book home (0 books in 21 outbound
-raids; the `raid-tuning` survey's stand-in arm agrees, 0 books against a live peer's 20). So the rule
-is reachable in the game it was written for and closed in the headless harness until a stand-in can
-be looted — a gap recorded here rather than tuned around.
+The threshold is **one** looted node, and it was measured rather than chosen (2026-10-09, on
+`ascension-needs-loot` merged over `main` at `7832eca7`, `scripts/ascension-loot-probe.mjs`, the same
+seeds with the conjunct on and off). A god who raids on purpose and then builds —
+`raid-then-open-then-build` against a live peer, seeds 11–18 — ascends in **3 of 8** runs with the
+rule and 6 of 8 without it. The 200-year gate's eight bot strategies headless, seeds 1–8, ascend in
+**1 of 64** with it against **21 of 64** without: the bots that raid (`portal-rush`, and
+`uniform-random-legal` by accident) come home with books but rarely build, and the ones that build
+rarely raid. A peaceful universe never qualifies. That is reachable but not routine, and it is
+reachable by the play the rule asks for. The looting raids measured held one to four looted nodes,
+so a higher threshold would mostly measure how often a raid succeeds twice; it is a retune for when
+raids are.
 
 **Defeat is a re-entry, and it is already priced.** A universe ends; a player does not. Losing
 returns you to a fresh universe in a new bubble (§8b) rather than to a menu, and the legacy you
