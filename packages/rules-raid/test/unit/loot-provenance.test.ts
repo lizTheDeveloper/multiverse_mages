@@ -24,6 +24,8 @@ import { describe, expect, it } from 'vitest';
 import type { SimState } from '@mm/sim-core';
 import { KNOWLEDGE_INSTANCE, KNOWLEDGE_PROVENANCE, LOCATION_KIND, LOOT_ROUTE, componentOf } from '@mm/state';
 
+import { LOOTED_INITIAL_MASTERY } from '../../src/index.js';
+
 import { nodeId, resolveWarband } from './warband.js';
 import type { WarbandResult } from './warband.js';
 
@@ -83,13 +85,13 @@ describe('a captured book comes home marked as plunder', () => {
     const result = raid(1);
     const provenance = componentOf(result.attackerWorld, KNOWLEDGE_PROVENANCE);
     const instances = componentOf(result.attackerWorld, KNOWLEDGE_INSTANCE);
-    // Every mage went through with what she had learned at home, at non-zero
-    // mastery; a theft lands at mastery 0. So a mind-held instance with
-    // mastery is home-grown, and must carry no row.
+    // Every mage went through with what she had learned at home, at full
+    // mastery; a theft lands at LOOTED_INITIAL_MASTERY, below it. So a
+    // mind-held instance above that is home-grown, and must carry no row.
     let homeGrown = 0;
     instances.forEach((_row, handle) => {
       const kind = instances.get(handle, 'locationKind');
-      if (kind !== LOCATION_KIND.mind || instances.get(handle, 'mastery') === 0) return;
+      if (kind !== LOCATION_KIND.mind || instances.get(handle, 'mastery') <= LOOTED_INITIAL_MASTERY) return;
       homeGrown += 1;
       expect(provenance.has(handle)).toBe(false);
     });

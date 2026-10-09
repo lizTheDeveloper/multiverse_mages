@@ -94,6 +94,7 @@ import type { AblationMask } from '@mm/coordination';
 import { settleRaidCasualties } from '@mm/coordination';
 import type { ContentCatalogue } from '@mm/agent-api';
 import {
+  OBJECTIVE_STATUS,
   TERMINAL_REASON,
   captureRuleset,
   findUniverse,
@@ -159,6 +160,33 @@ export interface RaidRecord {
    */
   readonly nodesTakenByAttacker: number;
   /**
+   * Every objective on the field and how it ended — `OBJECTIVE_KIND` and
+   * `OBJECTIVE_STATUS` values, in the raid's own order. Raid-relative.
+   *
+   * The victor is decided by objective value taken, not by nodes, and not by
+   * how the raid ended: an attacker who captures a university and walks home
+   * with no new node has won. Without this a report could say only *that* the
+   * attackers won, and two withdrawals with zero casualties and zero nodes
+   * read as one raid won and one lost for no visible reason (playtest round 4).
+   * Carried as the two enum values only; `value` is a tuning number.
+   */
+  readonly objectives: readonly { readonly kind: number; readonly status: number }[];
+  /**
+   * Mages each side lost for good, `[attacker, defender]` by `RAID_SIDE`.
+   * Raid-relative, unlike {@link RaidRecord.localCasualties}: the record a
+   * defender's page reads is the attacker's, and without the defender's half
+   * it could only say "watch your population" (playtest round 4).
+   */
+  readonly casualtiesBySide: readonly [number, number];
+  /** Nodes the defending universe no longer has any instance of. Raid-relative. */
+  readonly nodesLostByDefender: number;
+  /**
+   * Knowledge instances that left the defender, by verb — a mind read
+   * (`copied`), a grimoire carried off (`moved`), a book burned (`destroyed`) —
+   * counting only thefts a raider brought home; burning needs no one to.
+   */
+  readonly knowledgeTaken: { readonly copied: number; readonly moved: number; readonly destroyed: number };
+  /**
    * Mid-raid ruleset changes this god actually made, and the favor they cost.
    *
    * The seam's own instrument. Unmasking actions 1–4 and routing them to
@@ -180,8 +208,35 @@ export interface RaidRecord {
   /**
    * `permits()` refusals at the resolution choke point. The 0.7.0 zero-occurrence
    * claim; must read zero across every raid of every run.
+   *
+   * **A tripwire, not a measure of §3.** The legal-node mask removes forbidden
+   * nodes before any combatant can choose one, so this is zero whenever that
+   * mask works. What the host ruleset actually took away is
+   * {@link raiderNodesForbiddenByHost}.
    */
   readonly forbiddenCastsBlocked: number;
+  /**
+   * **§3 at work:** nodes the raiders could cast at home that the host's frozen
+   * ruleset forbids, summed over fielded raiders at portal open. They never
+   * reach a raider's hand inside the host. Added 2026-10-09: the round-4
+   * playtest read `forbiddenCastsBlocked`'s zeros as "the host rules never
+   * mattered", while two lobby squares that differ masked about 84 % of a
+   * warband's kit.
+   */
+  readonly raiderNodesForbiddenByHost: number;
+  /**
+   * **Why the victor is the victor.** `victorOf` gives the attacker the raid
+   * iff the objective value she took reaches the victory threshold of the
+   * total — no roll, no hit points. An attacker who captures the archmage and
+   * walks home wins with nothing carried and nobody killed; one who walks home
+   * having taken nothing loses. Round 4 saw identical-looking withdrawals
+   * (2 fielded, 2 withdrew, 0 lost, 0 taken) go once each way. {@link objectives}
+   * says which objectives fell; these two carry the values the rule compares,
+   * so a reader can recompute the victor from the record alone. Added
+   * 2026-10-09; report-only.
+   */
+  readonly objectiveValueTaken: number;
+  readonly objectiveValueTotal: number;
   /**
    * **What happened inside the raid**, carried across the boundary rather than
    * recomputed on the far side of it.
@@ -627,6 +682,17 @@ function resolveOneRaid(input: {
     raidersWithdrawn: outcome.raidersWithdrawn,
     raidersStranded: outcome.raidersStranded,
     nodesTakenByAttacker: countOf(applied.nodesGainedByRaider),
+    objectives: outcome.objectives.map((o) => ({ kind: o.kind, status: o.status })),
+    casualtiesBySide: [
+      outcome.casualties.filter((c) => c.side === ATTACKER).length,
+      outcome.casualties.filter((c) => c.side === DEFENDER).length,
+    ],
+    nodesLostByDefender: countOf(applied.nodesLostByHost),
+    knowledgeTaken: {
+      copied: outcome.knowledgeMovements.filter((m) => m.verb === 'copied' && !m.forfeited).length,
+      moved: outcome.knowledgeMovements.filter((m) => m.verb === 'moved' && !m.forfeited).length,
+      destroyed: outcome.knowledgeMovements.filter((m) => m.verb === 'destroyed').length,
+    },
     // `nodesLostByHost` is the host's loss and `nodesGainedByRaider` the
     // attacker's gain, both computed by the write-back rather than by
     // `resolveRaid`, which hardcodes both to `[]`.
@@ -634,6 +700,11 @@ function resolveOneRaid(input: {
     nodesGainedLocally: outbound ? countOf(applied.nodesGainedByRaider) : 0,
     attackerFavorCost: input.attackerFavorCost,
     forbiddenCastsBlocked: outcome.forbiddenCastsBlocked,
+    raiderNodesForbiddenByHost: raid.arbiter.maskedByHost(ATTACKER),
+    objectiveValueTaken: outcome.objectives
+      .filter((o) => o.status !== OBJECTIVE_STATUS.held)
+      .reduce((sum, o) => sum + o.value, 0),
+    objectiveValueTotal: outcome.objectives.reduce((sum, o) => sum + o.value, 0),
     // Passed through untouched. `resolveRaid` froze it at resolution and this
     // layer neither normalises nor re-sides it; see the field's own note.
     actionEconomy: outcome.actionEconomy,

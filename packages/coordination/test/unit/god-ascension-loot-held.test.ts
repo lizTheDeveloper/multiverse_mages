@@ -63,13 +63,10 @@ function tick(simulation: WorldSimulation, state: SimState): { state: SimState; 
  * A node put into a living mage's mind, as a theft would put it there — the
  * seeded world starts with no knowledge in heads.
  *
- * At **full** mastery, not the zero a theft writes, and that is a finding rather
- * than a convenience: `decayHeldKnowledge` destroys any held instance at zero
- * mastery on its next sweep (its *"zero mastery is destruction whether or not
- * the cell is forbidden"* rule), so a stolen node written at `mastery: 0` is gone
- * one world tick after the raid unless something raises it first. This file is
- * about the projection, so it holds the instance still; whether a theft should
- * survive its first sweep is a knowledge-model question raised in the PR.
+ * At full mastery, so the decay sweep cannot take it in the ticks this file
+ * steps: the subject here is the projection, not how long a theft survives.
+ * (A theft lands at `rules-raid`'s `LOOTED_INITIAL_MASTERY` since the raid-loot
+ * follow-up; before it, at zero, the next sweep destroyed it.)
  */
 function heldByLivingMage(state: SimState): { mage: EntityHandle; instance: EntityHandle } {
   const mages = componentOf(state, MAGE);
