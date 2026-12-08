@@ -35,9 +35,12 @@ What this obliges, and what it obliges of *us*:
 - **Assets are licensed separately from code.** When art, audio, or text content is added, license
   it explicitly — CC BY-SA 4.0 is the natural copyleft counterpart. Do not assume the AGPL covers
   non-software assets cleanly.
-- **Outside contributions inherit AGPL.** If commercial dual-licensing is ever wanted, that
-  requires owning or being assigned all copyright — i.e. a CLA, decided *before* accepting
-  contributions, not after. Flag this if a PR from a third party arrives.
+- **The code is dual-licensed (decided 2026-12-08).** The public licence stays
+  AGPL-3.0-or-later, and the copyright holder also licenses the code under other terms for her
+  own projects. That only works while she owns all the copyright, so **no outside contribution
+  is merged without a signed contributor licence agreement** that lets her relicense it (see
+  `CONTRIBUTING.md`). Commits from automated dependency updates (dependabot) are lockfile and
+  version bumps. Flag any other third-party PR rather than merging it.
 
 ## What this project is
 

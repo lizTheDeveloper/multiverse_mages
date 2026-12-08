@@ -75,3 +75,11 @@ Chosen for the network clause: if you run a modified version of this game's serv
 you must offer your users its source. Forks, derivatives, and hosted versions stay free.
 
 Dependencies must be AGPL-compatible. Assets, when they exist, will be licensed separately.
+
+### Dual licensing
+
+The AGPL is how this code is offered to everyone. As the sole copyright holder, Ann Kelner also
+licenses it under other terms for use in her own projects (decided 2026-12-08). That changes
+nothing for anyone else: this repository, its forks and hosted versions remain
+AGPL-3.0-or-later. It does mean an outside contribution can only be accepted with an agreement
+that lets the copyright holder relicense it: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
