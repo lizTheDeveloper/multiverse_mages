@@ -3618,7 +3618,7 @@ function renderWorld(f) {
   // Stats overlay bottom-left
   wCtx.fillStyle = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)';
   wCtx.font = '10px ui-monospace, monospace';
-  wCtx.fillText(`${worldMages.length} mages · ${inst.libraryDepth} nodes in the library · ${inst.grimoires} grimoires · click a figure to see who she is`, 10, H - 10);
+  wCtx.fillText(`${worldMages.length} mages · ${inst.libraryDepth} nodes in the library · ${inst.grimoires} grimoires · click a figure to see who she is`, 10, H - 30);
   // Where each sprite was drawn, for the click handler below.
   worldCanvas._hits = worldMages.map((wm) => {
     const sz = (vocab.speciesById.get(wm.species)?.id === 'gnome') ? 14 : (vocab.speciesById.get(wm.species)?.id === 'draconic') ? 22 : 18;
