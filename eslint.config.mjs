@@ -90,6 +90,10 @@ const CORE_SRC = ['packages/sim-core/src/**/*.ts', 'packages/sim-core/bench/**/*
  * - `gym-bridge` is the RL boundary. Its Python client never crosses this table
  *   at all — it speaks a wire to a spawned process — and the host side of that
  *   wire is tooling for the same reason `mc-harness` is.
+ * - `resolver` is the engagement resolver's HTTP transport: a socket, a body
+ *   cap and status codes. Everything that decides an answer is in `scenario`,
+ *   and the contract it serves admits integers only, which `scenario`'s
+ *   canonical JSON enforces at the wire rather than by lint.
  */
 const RULES_SRC = [
   'packages/state/src/**/*.ts',

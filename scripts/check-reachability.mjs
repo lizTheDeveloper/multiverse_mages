@@ -181,7 +181,7 @@ const RULES_PATH_PACKAGES = [
  *
  * Their code still counts as a *consumer*: a call from `mc-harness` into
  * `rules-world` reaches the symbol it calls. What is skipped is asking whether
- * *their own* exports have in-repo callers, because for all four the answer is
+ * *their own* exports have in-repo callers, because for every one of them the answer is
  * uninformative — their consumers are outside this repository by design.
  */
 const EXCLUDED_PACKAGES = [
@@ -216,6 +216,12 @@ const EXCLUDED_PACKAGES = [
     reason:
       'The RL bridge. Same shape as `server` — its client is a Python process on the other end ' +
       'of a socket, which no source scan can see.',
+  },
+  {
+    name: 'resolver',
+    reason:
+      'The engagement resolver service. Same shape as `server`: a leaf whose caller is another ' +
+      'game on the far side of `POST /v1/engagements`, started by its `bin/serve.mjs`.',
   },
 ];
 

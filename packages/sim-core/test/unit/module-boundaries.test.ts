@@ -218,6 +218,15 @@ const ALLOWED: Readonly<Record<string, PackageEdges>> =
       value: ['agent-api', 'scenario', 'server'],
       typeOnly: [],
     },
+    // The engagement resolver's HTTP transport (`engagement-resolver`), the
+    // fifth deviation recorded beside contracts.md §5. One edge: `scenario`
+    // owns the contract, the translation's use and the raid; this package owns
+    // a socket. A leaf, asserted below, because a transport anything depended
+    // on would make the wire format a constraint on the game.
+    resolver: {
+      value: ['scenario'],
+      typeOnly: [],
+    },
   };
 
 /**
@@ -593,10 +602,22 @@ describe('the workspace dependency graph matches contracts.md §5', () => {
     // MMO infrastructure packages (universe-host, lobby) legitimately import
     // scenario to create universes. The leaf property holds for simulation
     // packages — nothing in the rules path or observation layer imports it.
-    const MMO_INFRA = new Set(['universe-host', 'lobby', 'bubble']);
+    // The engagement resolver is the same kind of consumer: it builds two
+    // universes per request and is itself a leaf (see the next test).
+    const MMO_INFRA = new Set(['universe-host', 'lobby', 'bubble', 'resolver']);
     const inbound = workspaceEdges.filter(
       (edge) => edge.pkg !== 'scenario' && !MMO_INFRA.has(edge.pkg) &&
         edge.specifier.startsWith(`${WORKSPACE_SCOPE}scenario`),
+    );
+    expect(inbound.map((edge) => edge.path)).toEqual([]);
+  });
+
+  it('keeps the resolver package a leaf', () => {
+    // It is allowed past `scenario`'s leaf rule only because nothing can reach
+    // back into it: a transport another package imported would make the
+    // contract's wire format a constraint on whatever imported it.
+    const inbound = workspaceEdges.filter(
+      (edge) => edge.pkg !== 'resolver' && edge.specifier.startsWith(`${WORKSPACE_SCOPE}resolver`),
     );
     expect(inbound.map((edge) => edge.path)).toEqual([]);
   });

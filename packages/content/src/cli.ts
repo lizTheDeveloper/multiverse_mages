@@ -22,9 +22,10 @@
  * thin projection of it.
  */
 
-import { formatDiagnostic } from './diagnostics.js';
+import { ContentValidationError, formatDiagnostic } from './diagnostics.js';
 import { validateContent } from './load.js';
 import type { ContentSource } from './source.js';
+import { TRANSLATION_FILES, loadTranslation } from './translation.js';
 import { directorySource, shippedContentSource } from './source.js';
 
 /** Somewhere for the CLI to write. Injected so tests read output as strings. */
@@ -69,6 +70,22 @@ export function runValidation(argv: readonly string[], output: CliOutput = conso
           `${String(counts.godCosts)} god costs, ${String(counts.godConstants)} god constants`,
       );
       output.out(`${source.origin}: contentRevision ${result.registry.contentRevision}`);
+      // The shipped translations (engagement-resolver) are validated against the shipped
+      // registry, since a translation names cells and species that registry must hold.
+      if (argv.length === 0) {
+        for (const file of TRANSLATION_FILES) {
+          try {
+            const translation = loadTranslation(file, result.registry);
+            output.out(`data/translation: OK — ${translation.id}`);
+          } catch (error) {
+            if (!(error instanceof ContentValidationError)) throw error;
+            failed += 1;
+            totalViolations += error.diagnostics.length;
+            output.err(`data/translation/${file}.json: FAILED with ${String(error.diagnostics.length)} violation(s)`);
+            for (const diagnostic of error.diagnostics) output.err(`  ${formatDiagnostic(diagnostic)}`);
+          }
+        }
+      }
       continue;
     }
 
