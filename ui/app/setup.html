@@ -158,6 +158,8 @@ body { margin: 0; background: var(--ground); color: var(--ink); }
 .setup-legacy { margin: 1rem 0 0; font: italic 14px var(--serif); color: var(--god); text-align: center; max-width: 40rem; }
 .setup-error { min-height: 1.2rem; margin: .8rem 0 0; font: 12px var(--mono); color: var(--loss); text-align: center; max-width: 40rem; }
 .setup-note { margin: .4rem 0 0; font: italic 12px var(--serif); color: var(--soft); text-align: center; max-width: 40rem; }
+.setup-support a { color: var(--god); }
+.setup-support a.alt { color: var(--soft); }
 .name-row { max-width: 56rem; width: 100%; display: flex; flex-direction: column; gap: .3rem; }
 .name-row input { font: 1rem var(--serif); color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; padding: .45rem .7rem; max-width: 24rem; }
 .name-row input:focus-visible { outline: 2px solid var(--god); outline-offset: 1px; }
@@ -201,6 +203,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); }
   <button class="begin-btn" id="begin-btn" disabled>Begin</button>
   <p class="setup-error" id="setup-error" role="alert"></p>
   <p class="setup-note">The server keeps time: your universe runs from the moment you begin — <span id="setup-pace">at the pace this server sets</span> — whether or not this tab is open.</p>
+  <p class="setup-note setup-support"><a href="https://buy.stripe.com/aFaeVc2AG6Eb097f0B6c00t" target="_blank" rel="noopener">Support $20+</a> · <a class="alt" href="https://www.patreon.com/lizthedeveloper" target="_blank" rel="noopener">or any amount on Patreon</a></p>
 </div>
 
 <div class="toast-container" id="toast-container"></div>
@@ -222,7 +225,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); }
 
 import { mountThemeControl } from '../shared/theme.js';
 import { saveIdentity } from '../shared/identity.js';
-import { portalPrerequisiteText } from './explain.js';
+import { portalDepthWarning, portalPrerequisiteText } from './explain.js';
 
 const el = (id) => document.getElementById(id);
 mountThemeControl(el('theme-host'));
@@ -398,9 +401,12 @@ function paintPortalNeed() {
     .filter((c) => setup.techniques.has(c.technique) && setup.forms.has(c.form))
     .map((c) => c.cellId);
   const text = portalPrerequisiteText(shippedContent, opening, 'your opening');
-  p.textContent = text === null
-    ? 'Your opening can reach a portal: every cell the portal’s research chain runs through is in it.'
-    : `${text} You can permit more cells later, at a price, to raid.`;
+  // A statement about cells only. Whether mages get there is theirs: a species
+  // whose research ceiling is below the portal node never will (round 4).
+  const depth = setup.species ? portalDepthWarning(shippedContent, setup.species) : null;
+  p.textContent = (text === null
+    ? 'In principle your opening can reach a portal: every cell the portal’s research chain runs through is in it. That is about cells only — your mages still have to research the chain and master the node.'
+    : `${text} You can permit more cells later, at a price, to raid.`) + (depth ? ` ${depth}` : '');
   p.hidden = false;
 }
 fetch('/api/content').then((r) => (r.ok ? r.json() : null)).then((b) => {

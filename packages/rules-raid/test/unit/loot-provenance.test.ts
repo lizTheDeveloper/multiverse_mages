@@ -82,18 +82,13 @@ describe('a captured book comes home marked as plunder', () => {
   it('marks nothing the raider universe held before the portal opened', () => {
     const result = raid(1);
     const provenance = componentOf(result.attackerWorld, KNOWLEDGE_PROVENANCE);
-    const instances = componentOf(result.attackerWorld, KNOWLEDGE_INSTANCE);
-    // Every mage went through with what she had learned at home, at non-zero
-    // mastery; a theft lands at mastery 0. So a mind-held instance with
-    // mastery is home-grown, and must carry no row.
-    let homeGrown = 0;
-    instances.forEach((_row, handle) => {
-      const kind = instances.get(handle, 'locationKind');
-      if (kind !== LOCATION_KIND.mind || instances.get(handle, 'mastery') === 0) return;
-      homeGrown += 1;
+    // The home-grown set is read before the portal opens, not inferred from
+    // mastery: a theft used to land at mastery 0, which made mastery a proxy
+    // for "was never stolen", and now arrives at the research default.
+    expect(result.attackerInstancesBefore.size).toBeGreaterThan(0);
+    for (const handle of result.attackerInstancesBefore) {
       expect(provenance.has(handle)).toBe(false);
-    });
-    expect(homeGrown).toBeGreaterThan(0);
+    }
   });
 });
 

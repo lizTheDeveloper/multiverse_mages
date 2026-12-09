@@ -138,8 +138,14 @@ const ANCHOR_SEED = 20260813;
  * activation threshold, and a raider with an uncastable kit node no longer
  * researches. No sandbox change.
  *
- * **Re-measured 2026-10-09 on `ascension-needs-loot`, merged over the set above**
- * (`afe2c5d128181a59` / `3a61cb74ea090e64` / `be0700facf4feea6`). No behaviour
+ * **Re-measured on `raid-loot-followup`, 2026-10-09**, over `be0700facf4feea6`
+ * at 500. Ticks 0 and 200 do not move; 500 does, because a stand-in's library
+ * now holds its founders' curriculum and a stolen or witnessed node arrives at
+ * the research default instead of zero (which decay destroyed). No sandbox
+ * change.
+ *
+ * **Re-measured on `ascension-needs-loot`, merged over the set above**
+ * (`afe2c5d128181a59` / `3a61cb74ea090e64` / `6073469ca8330682`) to `0ed3721633b80aeb` / `befe6f4f7b15af85` / `08464200d7244a7a`. No behaviour
  * moved: world-schema revision 14 appends a `knowledge-provenance` section and
  * the snapshot carries every section's name and layout, and
  * `ascension-looted-nodes` is a new god constant, so the content revision in the
@@ -148,7 +154,7 @@ const ANCHOR_SEED = 20260813;
 const INERT_DEFAULT_HASHES: Readonly<Record<number, string>> = {
   0: '0ed3721633b80aeb',
   200: 'befe6f4f7b15af85',
-  500: '6e8225eb69993c2e',
+  500: '08464200d7244a7a',
 };
 
 /** Generous, for the reason `balance-telemetry.test.ts` gives at length. */
