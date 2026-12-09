@@ -143,11 +143,18 @@ const ANCHOR_SEED = 20260813;
  * now holds its founders' curriculum and a stolen or witnessed node arrives at
  * the research default instead of zero (which decay destroyed). No sandbox
  * change.
+ *
+ * **Re-measured on `ascension-needs-loot`, merged over the set above**
+ * (`afe2c5d128181a59` / `3a61cb74ea090e64` / `6073469ca8330682`) to `0ed3721633b80aeb` / `befe6f4f7b15af85` / `08464200d7244a7a`. No behaviour
+ * moved: world-schema revision 14 appends a `knowledge-provenance` section and
+ * the snapshot carries every section's name and layout, and
+ * `ascension-looted-nodes` is a new god constant, so the content revision in the
+ * snapshot moves too. No sandbox change.
  */
 const INERT_DEFAULT_HASHES: Readonly<Record<number, string>> = {
-  0: 'afe2c5d128181a59',
-  200: '3a61cb74ea090e64',
-  500: '6073469ca8330682',
+  0: '0ed3721633b80aeb',
+  200: 'befe6f4f7b15af85',
+  500: '08464200d7244a7a',
 };
 
 /** Generous, for the reason `balance-telemetry.test.ts` gives at length. */

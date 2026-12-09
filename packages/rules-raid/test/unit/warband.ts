@@ -60,6 +60,7 @@ import type { Handle, RaidSideValue, RulesetSnapshot } from '@mm/state';
 import {
   COMBATANT,
   COMBATANT_SOURCE_KIND,
+  KNOWLEDGE_INSTANCE,
   MAGE,
   MAGE_ROLE,
   RAID_SIDE,
@@ -180,6 +181,12 @@ export interface WarbandResult {
 
   readonly attackerWorld: SimState;
   readonly hostWorld: SimState;
+  /**
+   * Handles of every knowledge instance the raider universe held before the
+   * portal opened. Read at that moment, so it is the home-grown set no matter
+   * what mastery a raid later gives what it carries home.
+   */
+  readonly attackerInstancesBefore: ReadonlySet<number>;
 }
 
 export interface WarbandOptions {
@@ -295,6 +302,11 @@ export function resolveWarband(options: WarbandOptions): WarbandResult {
     ...existingNodesOf(attackerWorld, attackerKnowledge, attackerSnapshot),
   ].sort((a, b) => a - b);
 
+  const attackerInstancesBefore = new Set<number>();
+  componentOf(attackerWorld, KNOWLEDGE_INSTANCE).forEach((_row, handle) => {
+    attackerInstancesBefore.add(handle);
+  });
+
   const raid = openPortal({
     attacker: participant(
       attackerWorld,
@@ -409,6 +421,7 @@ export function resolveWarband(options: WarbandOptions): WarbandResult {
     attackerNodesAfter,
     attackerWorld,
     hostWorld,
+    attackerInstancesBefore,
   };
 }
 
