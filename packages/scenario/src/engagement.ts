@@ -420,13 +420,20 @@ function buildSide(
 
   const mages: EntityHandle[][] = [];
   const detachmentSource: EntityHandle[] = [];
+  // Mages built so far per grant. Mages holding the same nodes rank equal on
+  // depth, so the side's selection takes them by ascending handle: a force's
+  // mages past the side cap within its grant could never fight. Building them
+  // anyway made a 64-force request build 64 sides' worth of mages, and
+  // selection's per-mage pass over every instance made that quadratic.
+  const builtByGrant = new Map<string, number>();
   for (const entry of translated.forces) {
     const handles: EntityHandle[] = [];
     if (entry.kind.source === 'mage') {
-      // More mages than a side can field would be built only to stand at home;
-      // the side cap is the most that can ever fight.
-      const built = Math.min(entry.force.count, tuning.maxCombatantsPerSide);
       const grant = grantFor(environment, entry.force, entry.kind.strengthPerTier);
+      const grantKey = grant.map((node) => node.nodeId).join(',');
+      const already = builtByGrant.get(grantKey) ?? 0;
+      const built = Math.min(entry.force.count, tuning.maxCombatantsPerSide - already);
+      builtByGrant.set(grantKey, already + built);
       for (let n = 0; n < built; n += 1) {
         const mage = world.entities.create();
         const record = createMage(
@@ -449,6 +456,10 @@ function buildSide(
         }
         handles.push(mage);
       }
+      // The handles the unbuilt mages would have taken, still taken: a mage's
+      // birth draws are keyed by its handle, so every later mage keeps its own.
+      const unbuilt = Math.min(entry.force.count, tuning.maxCombatantsPerSide) - built;
+      for (let n = 0; n < unbuilt; n += 1) world.entities.create();
       detachmentSource.push(0 as EntityHandle);
     } else {
       // A bare handle: what the force's detachments name as their source, so
