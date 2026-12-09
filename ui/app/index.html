@@ -12,7 +12,9 @@
   contracts section 5 says the client decodes. The one exception is
   reconstructedCharge, which is named after what it does wrong.
 
-  Serve with `npm run ui`, then open /ui/app/.
+  Served by the lobby (`npm run lobby`), which keeps time: this page joins a
+  universe at /u/<id>/live/* and never advances, pauses or resets one. With no
+  universe yet (or one the server no longer has) it goes to ./setup.html.
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -88,6 +90,15 @@ html, body { height: 100%; overflow: hidden; }
   border-color: var(--ctl-charged-border);
 }
 .topbar .spacer { flex: 1; }
+.topbar .support {
+  font: 9.5px var(--mono);
+  letter-spacing: .06em;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.topbar .support a { color: var(--god); text-decoration: none; }
+.topbar .support a:hover { text-decoration: underline; }
+.topbar .support .alt { color: var(--faint); }
 .topbar .tick-display {
   font: 400 1.05rem var(--serif);
   font-variant-numeric: tabular-nums;
@@ -264,7 +275,25 @@ html, body { height: 100%; overflow: hidden; }
   color: var(--faint);
   margin-left: auto;
 }
-.axis-toggle[data-on="true"] .gloss { color: color-mix(in srgb, var(--ctl-charged-fg) 60%, transparent); }
+.axis-toggle[data-on="true"] .gloss { color: color-mix(in srgb, var(--ctl-charged-fg) 75%, transparent); }
+.axis-toggle { --hue: currentColor; } /* a form toggle sets its own hue (JS) */
+.axis-toggle .dot { background: var(--hue); }
+.axis-toggle .axis-price { font: 9px var(--mono); color: var(--faint); min-width: 1.4rem; text-align: right; }
+.axis-toggle[data-on="true"] .axis-price { color: color-mix(in srgb, var(--ctl-charged-fg) 80%, transparent); }
+/* The confirm step for a priced act. */
+.confirm-modal { position: fixed; inset: 0; z-index: 10004; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--ground) 60%, transparent); backdrop-filter: blur(2px); padding: 1rem; }
+.confirm-card { max-width: 26rem; width: 100%; background: var(--plate); border: 1px solid var(--edge); border-radius: 6px; padding: 1rem 1.2rem; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+.confirm-card h2 { font: 400 1.15rem var(--serif); color: var(--ink); margin: 0 0 .5rem; }
+.confirm-card .confirm-price { font: 600 13px var(--mono); color: var(--ink); }
+.confirm-card .confirm-price .k { font-weight: 400; color: var(--soft); }
+.confirm-card .confirm-body { font: 12px/1.5 var(--sans); color: var(--ink); margin: .5rem 0 0; }
+.confirm-card .confirm-list { margin: .4rem 0 0; padding-left: 1.1rem; }
+.confirm-card .confirm-list li { margin: .2rem 0; }
+.confirm-card .confirm-note { font: italic 11.5px/1.45 var(--serif); color: var(--soft); margin: .5rem 0 0; }
+.confirm-card .close-row { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .8rem; }
+.confirm-card .close-row button { padding: .4rem 1rem; border: 1px solid var(--ctl-charged-border); border-radius: 4px; background: var(--ctl-charged-bg); color: var(--ctl-charged-fg); font: 11px var(--mono); cursor: pointer; }
+.confirm-card .close-row button.alt { border-color: var(--edge); background: var(--sunk); color: var(--soft); }
+.confirm-card .close-row button:disabled { opacity: .5; cursor: default; }
 
 /* God actions — tiered intervention buttons */
 .god-actions { display: flex; flex-direction: column; gap: 2px; }
@@ -283,6 +312,7 @@ html, body { height: 100%; overflow: hidden; }
 .god-action:hover { border-color: var(--god); background: color-mix(in srgb, var(--god) 6%, var(--sunk)); }
 .god-action:focus-visible { outline: 2px solid var(--god); outline-offset: 1px; }
 .god-action .cost {
+  white-space: nowrap;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   font-size: 9px;
@@ -305,7 +335,14 @@ html, body { height: 100%; overflow: hidden; }
 .god-action[data-state="denied"] {
   color: color-mix(in srgb, var(--faint) 50%, transparent);
   border-color: transparent;
-  cursor: default;
+  cursor: help;
+}
+/* The action open in the detail panel — visible, so a second click is not a mystery. */
+.god-action[aria-pressed="true"] {
+  border-color: var(--god);
+  border-style: solid;
+  box-shadow: inset 3px 0 0 var(--god);
+  color: var(--ink);
 }
 .god-action.tier4 {
   border-width: 2px;
@@ -317,6 +354,7 @@ html, body { height: 100%; overflow: hidden; }
   color: var(--loss);
 }
 .god-action .cand-badge {
+  white-space: nowrap;
   font: 700 8px var(--mono);
   background: var(--god);
   color: var(--ground);
@@ -522,18 +560,39 @@ html, body { height: 100%; overflow: hidden; }
   background: color-mix(in srgb, var(--sunk) 40%, transparent);
   color: var(--faint);
   opacity: 0.3;
-  cursor: default;
+  /* Still a button: a forbidden cell is where a dispensation is offered. */
+  cursor: pointer;
 }
 .grid70 .c[data-off="true"]:hover {
-  opacity: 0.5;
+  opacity: 0.7;
   box-shadow: none;
+  border-color: var(--faint);
 }
 .grid70 .c[data-off="false"] {
-  border-color: color-mix(in srgb, currentColor 35%, var(--edge));
-  background: color-mix(in srgb, currentColor 10%, var(--panel));
+  /* Permitted but empty: an open, dashed frame in the form's colour — clearly
+     "available", clearly not yet "known". */
+  border: 1.5px dashed color-mix(in srgb, currentColor 70%, var(--edge));
+  background: color-mix(in srgb, currentColor 8%, var(--panel));
 }
+.grid70 .c[data-off="true"][data-known="true"] {
+  /* Forbidden, but knowledge survives here: the count stays readable. */
+  opacity: 0.55;
+  border: 1px dotted color-mix(in srgb, var(--faint) 60%, transparent);
+  font-weight: 500;
+}
+.grid70 .c[data-off="true"] {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--faint) 18%, transparent) 4px 5px);
+}
+.grid-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .9rem; margin-top: .2rem; font: 9px var(--mono); color: var(--faint); }
+.grid-legend span { display: inline-flex; align-items: center; gap: .3rem; }
+.grid-legend .sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+.grid-legend .sw-off { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--faint) 40%, transparent) 3px 4px); border: 1px solid transparent; opacity: .6; }
+.grid-legend .sw-open { border: 1.5px dashed var(--god); background: color-mix(in srgb, var(--god) 8%, var(--panel)); }
+.grid-legend .sw-live { border: 1.5px solid var(--god); background: color-mix(in srgb, var(--god) 28%, var(--panel)); }
+.grid-legend .sw-kept { border: 1px dotted var(--faint); opacity: .7; }
 .grid70 .c[data-live="true"] {
   border-color: currentColor;
+  border-style: solid;
   background: color-mix(in srgb, currentColor 28%, var(--panel));
   box-shadow: 0 0 16px -3px currentColor;
   font-weight: 700;
@@ -662,46 +721,49 @@ html, body { height: 100%; overflow: hidden; }
 .feed-entry.fe-library { color: var(--warn); }
 .feed-entry.fe-scribed { color: var(--warn); }
 .feed-entry.fe-knowledge-loss { color: var(--loss); font-weight: 600; }
+.feed-entry.fe-rediscovery { color: var(--god); font-weight: 600; }
 .feed-entry.fe-action { color: var(--god); }
 @media (max-width: 56rem) {
   .feed-wrap { grid-template-columns: 1fr; }
 }
 
-/* ---------- Knowledge tab ---------- */
-.knowledge-panel { gap: .35rem; }
-.know-row {
-  display: grid;
-  grid-template-columns: 1fr 3.5rem 3rem 3rem;
-  gap: .4rem;
-  align-items: center;
-  padding: .25rem .35rem;
-  background: var(--sunk);
-  border-radius: 2px;
-  font: 10px var(--mono);
-}
-.know-row .nm { color: var(--ink); }
-.know-row .nodes { color: var(--soft); font-variant-numeric: tabular-nums; text-align: right; }
-.know-row .tier { color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; }
-.know-row .red { color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; }
-.know-row[data-live="true"] .nm { font-weight: 500; }
-.know-row[data-live="false"] { opacity: .4; }
-.know-head {
-  display: grid;
-  grid-template-columns: 1fr 3.5rem 3rem 3rem;
-  gap: .4rem;
-  padding: .15rem .35rem;
-  font: 8.5px var(--mono);
-  color: var(--faint);
-  letter-spacing: .07em;
-  text-transform: uppercase;
-}
-.know-head span:not(:first-child) { text-align: right; }
-.know-summary {
-  font: 10px var(--mono);
-  color: var(--faint);
-  padding: .25rem .35rem;
-}
-.know-summary b { color: var(--soft); }
+/* ---------- Knowledge tab (the research frontier) ---------- */
+.knowledge-panel { height: 100%; overflow-y: auto; background: var(--ground); }
+.knowledge-tree { max-width: 68rem; margin: 0 auto; padding: 1rem; }
+.knowledge-intro { padding: .15rem 0 .9rem; border-bottom: 1px solid var(--edge); }
+.knowledge-intro h2 { margin: 0 0 .2rem; font: 400 1.35rem var(--serif); color: var(--god); }
+.knowledge-intro p { margin: 0; font: italic .9rem/1.4 var(--serif); color: var(--soft); }
+.knowledge-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 22rem); gap: 1rem; padding-top: .8rem; align-items: start; }
+.school-list { display: flex; flex-direction: column; gap: .45rem; }
+.school { border: 1px solid var(--edge); background: var(--panel); }
+.school > summary { display: flex; align-items: center; gap: .5rem; padding: .6rem .7rem; cursor: pointer; list-style: none; }
+.school > summary::-webkit-details-marker { display: none; }
+.school > summary::before { content: '›'; color: var(--faint); font: 1rem var(--serif); transition: transform .15s ease; }
+.school[open] > summary::before { transform: rotate(90deg); }
+.school-name { font: 400 1.05rem var(--serif); color: var(--ink); }
+.school-count { margin-left: auto; font: 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.school-frontier { color: var(--god); }
+.school-body { padding: 0 .7rem .7rem; border-top: 1px solid var(--edge); }
+.school-nodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .4rem; padding: .65rem 0 .45rem; }
+.knowledge-node { appearance: none; width: 100%; min-height: 4.4rem; text-align: left; cursor: pointer; padding: .5rem .55rem; border-radius: 3px; background: var(--plate); border: 1px solid var(--edge); color: var(--ink); }
+.knowledge-node:hover, .knowledge-node:focus-visible { border-color: var(--node-color, var(--god)); outline: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--node-color, var(--god)) 38%, transparent); }
+.knowledge-node .node-tier { display: block; margin-bottom: .18rem; font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.knowledge-node .node-name { display: block; font: 400 1rem/1.08 var(--serif); }
+.knowledge-node.known { color: var(--node-color, var(--god)); background: color-mix(in srgb, var(--node-color, var(--god)) 13%, var(--plate)); border-color: color-mix(in srgb, var(--node-color, var(--god)) 62%, var(--edge)); }
+.knowledge-node.researchable { color: var(--node-color, var(--god)); background: var(--panel); border: 1px dashed var(--node-color, var(--god)); animation: knowledge-frontier 2.6s ease-in-out infinite; }
+.knowledge-node.researchable .node-tier::after { content: ' · researchable'; }
+.knowledge-more { margin: .05rem 0 0; font: italic .85rem var(--serif); color: var(--faint); }
+.knowledge-detail { position: sticky; top: .7rem; min-height: 10rem; box-sizing: border-box; padding: .8rem; background: var(--plate); border: 1px solid var(--edge); border-top: 2px solid var(--god); }
+.knowledge-detail .detail-kicker { font: 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.knowledge-detail h3 { margin: .18rem 0 .45rem; font: 400 1.28rem/1.05 var(--serif); color: var(--detail-color, var(--god)); }
+.knowledge-detail .detail-gloss { margin: 0 0 .7rem; font: italic .9rem/1.4 var(--serif); color: var(--soft); }
+.knowledge-detail dl { margin: 0; display: grid; grid-template-columns: 5.5rem 1fr; gap: .35rem .55rem; font: 10px/1.4 var(--mono); }
+.knowledge-detail dt { color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+.knowledge-detail dd { margin: 0; color: var(--ink); }
+.knowledge-detail .detail-prereqs { display: flex; flex-wrap: wrap; gap: .25rem; }
+.knowledge-detail .detail-prereqs span { padding: .1rem .25rem; border: 1px solid var(--edge); color: var(--soft); }
+@keyframes knowledge-frontier { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--node-color) 0%, transparent); } 50% { box-shadow: 0 0 .7rem .05rem color-mix(in srgb, var(--node-color) 32%, transparent); } }
+@media (max-width: 56rem) { .knowledge-layout { grid-template-columns: 1fr; } .knowledge-detail { position: static; } }
 
 /* ---------- Console tab ---------- */
 .console-grid {
@@ -786,130 +848,273 @@ html, body { height: 100%; overflow: hidden; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ================================================================ SETUP SCREEN */
-.setup-screen {
-  position: fixed; inset: 0; z-index: 1000;
-  background: var(--ground);
-  display: flex; flex-direction: column; align-items: center;
-  overflow-y: auto; padding: 2rem 1rem 4rem;
-}
-.setup-screen[hidden] { display: none !important; }
-.setup-title {
-  font: 400 2rem var(--serif); color: var(--ink);
-  margin-bottom: .3rem; text-align: center;
-}
-.setup-subtitle {
-  font: italic 1rem var(--serif); color: var(--god);
-  margin-bottom: 2rem; text-align: center;
-}
-.setup-section-label {
-  font: 9.5px var(--mono); letter-spacing: .14em;
-  text-transform: uppercase; color: var(--faint);
-  margin: 1.5rem 0 .6rem; width: 100%; max-width: 56rem;
-  padding-bottom: .3rem; border-bottom: 1px solid var(--edge);
-}
-.species-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: .6rem; max-width: 56rem; width: 100%;
-}
-@media (max-width: 48rem) { .species-grid { grid-template-columns: repeat(2, 1fr); } }
-.species-card {
-  padding: .8rem 1rem; border: 2px solid var(--edge);
-  border-radius: 6px; background: var(--panel);
-  cursor: pointer; transition: all 150ms ease;
-}
-.species-card:hover { border-color: var(--god); }
-.species-card.selected { border-color: var(--god); box-shadow: var(--glow-charged); background: var(--ctl-charged-bg); }
-.species-card .sp-name { font: 600 1.1rem var(--serif); color: var(--ink); }
-.species-card .sp-life { font: 10px var(--mono); color: var(--god); margin-top: .15rem; }
-.species-card .sp-desc { font: italic 12px var(--serif); color: var(--soft); margin-top: .3rem; line-height: 1.4; }
-.species-card.selected .sp-name { color: var(--ctl-charged-fg); }
+body.held .god-action, body.held .axis-toggle, body.held .edict-btn, body.held .cand-item { opacity: .5; cursor: wait; }
+.store-note { margin-top: .25rem; font: italic 10px/1.4 var(--serif); color: var(--soft); }
+.boot-overlay { position: fixed; inset: 0; z-index: 10005; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; background: var(--ground); }
+.boot-overlay[hidden] { display: none; }
+.boot-overlay .ring { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--edge); border-top-color: var(--god); animation: bootSpin 1s linear infinite; }
+@keyframes bootSpin { to { transform: rotate(360deg); } }
+.boot-overlay .msg { font: 13px var(--mono); color: var(--ink); }
+.boot-overlay .sub { font: italic 12px var(--serif); color: var(--soft); max-width: 34rem; text-align: center; padding: 0 1.5rem; }
+.toast-container { position: fixed; top: .5rem; right: 1rem; z-index: 9999; display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; pointer-events: none; }
+.toast { background: var(--panel); border: 1px solid var(--god); color: var(--god); padding: .5rem 1rem; font: 12px var(--mono); border-radius: 4px; opacity: 0; animation: toastIn .3s ease forwards; pointer-events: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+.toast.error { border-color: var(--loss); color: var(--loss); }
+.toast.fade-out { animation: toastOut .4s ease forwards; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
+/* Help button + modal */
+.help-btn { padding: .2rem .55rem; border: 1px solid var(--edge); border-radius: 4px; background: var(--sunk); color: var(--soft); font: 11px var(--mono); cursor: pointer; }
+.help-btn:hover { border-color: var(--god); color: var(--god); }
+.help-modal { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--ground) 55%, transparent); backdrop-filter: blur(2px); }
+.help-modal[hidden] { display: none; }
+.help-card { max-width: 44rem; max-height: 86vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1.4rem 1.6rem; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+.help-card h2 { font: 400 1.3rem var(--serif); margin: 0 0 .3rem; }
+.help-card .sub { font: italic 12px var(--serif); color: var(--soft); margin: 0 0 1rem; }
+.help-card h3 { font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--god); margin: 1.1rem 0 .4rem; }
+.help-card p, .help-card li { font: 12.5px/1.65 var(--sans); color: var(--ink); margin: .25rem 0; }
+.help-card ul { margin: .25rem 0; padding-left: 1.1rem; }
+.help-card code { font: 11px var(--mono); color: var(--soft); }
+.help-card kbd { font: 10px var(--mono); background: var(--sunk); border: 1px solid var(--edge); border-radius: 3px; padding: 0 4px; }
+.help-card .goal { border: 1px solid color-mix(in srgb, var(--god) 40%, var(--edge)); background: color-mix(in srgb, var(--god) 6%, var(--plate)); padding: .6rem .8rem; border-radius: 4px; }
+.help-card .close-row { display: flex; justify-content: flex-end; margin-top: 1rem; }
+.help-card .close-row button { padding: .35rem 1rem; border: 1px solid var(--god); border-radius: 4px; background: var(--ctl-charged-bg); color: var(--ctl-charged-fg); font: 11px var(--mono); cursor: pointer; }
+/* The ending screen: an episode that has run to its own end (ascended,
+   stagnated, or out of its horizon) is shown, not implied by a badge.
+   A universe that ends on a tooltip has no ending a player can read. */
+.end-overlay { position: fixed; inset: 0; z-index: 10002; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--ground) 88%, transparent); backdrop-filter: blur(3px); padding: 1.5rem; }
+.end-overlay[hidden] { display: none; }
+.end-card { max-width: 30rem; width: 100%; border: 1px solid var(--edge); border-radius: 6px; background: var(--plate); padding: 1.4rem 1.5rem; box-shadow: 0 8px 40px color-mix(in srgb, var(--ground) 70%, transparent); }
+.end-card h2 { font: italic 22px var(--serif); color: var(--ink); margin: 0 0 .2rem; }
+.end-card .end-sub { font: 12px var(--mono); color: var(--soft); margin: 0 0 .9rem; }
+.end-card .end-facts { display: grid; grid-template-columns: auto 1fr; gap: .25rem .9rem; margin: 0 0 .9rem; font: 11px var(--mono); }
+.end-card .end-facts dt { color: var(--faint); }
+.end-card .end-facts dd { margin: 0; color: var(--ink); text-align: right; }
+.end-card .end-cause { font: italic 13px/1.5 var(--serif); color: var(--soft); border-left: 2px solid var(--god); padding-left: .8rem; margin: 0 0 .9rem; }
+.end-card .end-why { font: 11.5px/1.5 var(--sans); color: var(--ink); margin: 0 0 .9rem; }
+.end-card .end-why:empty { display: none; }
+.end-card .end-why-head { margin: 0 0 .3rem; font-weight: 600; }
+.end-card .end-why ul { margin: 0; padding-left: 1.1rem; }
+.end-card .end-why li.ruled-out { color: var(--faint); }
+.end-card .close-row { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .4rem; }
+.end-card .close-row button { padding: .45rem 1rem; border: 1px solid var(--god); border-radius: 4px; background: var(--ctl-charged-bg); color: var(--ctl-charged-fg); font: 11px var(--mono); cursor: pointer; }
+.end-card .close-row button.alt { border-color: var(--edge); background: var(--sunk); color: var(--soft); }
+/* The one god action with no candidates: it is the goal, not a tool, so it
+   executes from its own button once legal. */
+.god-action.has-fire { position: relative; }
+.god-action.has-fire .fire-row { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: .3rem; pointer-events: none; }
+.god-action.has-fire .fire-row[hidden] { display: none; }
+.god-action .fire-btn { pointer-events: auto; padding: .05rem .45rem; border: 1px solid var(--god); border-radius: 3px; background: var(--ctl-charged-bg); color: var(--ctl-charged-fg); font: 9px var(--mono); cursor: pointer; }
+.god-action .fire-hint { font: 9px var(--mono); color: var(--warn); }
+/* ================================================================ RAIDS, EDICTS, ASCENSION */
+.topbar .tab.alarm { color: var(--loss); border-color: var(--loss); animation: raidPulse 1.2s ease-in-out infinite; }
+@keyframes raidPulse { 50% { background: color-mix(in srgb, var(--loss) 22%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .topbar .tab.alarm { animation: none; } }
+.raid-panel { max-width: 56rem; font: 11px/1.5 var(--sans); color: var(--soft); }
+.raid-h { font: 400 1rem var(--serif); color: var(--ink); margin: .9rem 0 .3rem; }
+.raid-h3 { font: 9.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: .7rem 0 .3rem; }
+.raid-lede, .raid-muted { color: var(--faint); margin: .1rem 0 .4rem; }
+.raid-err { color: var(--loss); }
+.raid-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .5rem; }
+.raid-seat { border: 1px solid var(--edge); border-radius: 4px; background: var(--panel); padding: .5rem .6rem; }
+.raid-seat-head { display: flex; justify-content: space-between; align-items: center; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); margin-bottom: .3rem; }
+.raid-peer { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; margin: 0 0 .4rem; font: 10px var(--mono); }
+.raid-peer dt { color: var(--faint); }
+.raid-peer dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.raid-why { margin: .2rem 0 0; padding-left: 1rem; }
+.raid-why li.blocks { color: var(--loss); }
+.raid-why li.advice { color: var(--warn); }
+.raid-src, .edict-src { color: var(--faint); font: 9px var(--mono); }
+.raid-ok { color: var(--ok); margin: .2rem 0 0; }
+.raid-ok-inline { color: var(--ok); }
+.raid-lever { color: var(--ink); margin: .2rem 0 .4rem; font-style: italic; }
+.raid-portal-summary { margin: .1rem 0 .2rem; }
+.raid-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.raid-list li { font: 10px var(--mono); color: var(--ink); }
+.raid-list li.raid-in { color: var(--loss); }
+.raid-btn { font: 10px var(--mono); padding: .15rem .55rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sunk); color: var(--soft); cursor: pointer; }
+.raid-btn:not(:disabled) { border-color: var(--ctl-charged-border); background: var(--ctl-charged-bg); color: var(--ctl-charged-fg); }
+.raid-btn:disabled { opacity: .45; cursor: not-allowed; }
+.raid-btn:focus-visible, .edict-btn:focus-visible, .raid-card-close:focus-visible { outline: 2px solid var(--god); outline-offset: 1px; }
+/* One report at a time (raid-panel.js). In a corner on most tabs; inside the
+   Raids tab, above the seats, when that tab is open — never over a seat's
+   Raid button. */
+.raid-reports { position: fixed; right: 1rem; bottom: 2.5rem; z-index: 9000; width: min(24rem, calc(100vw - 2rem)); max-height: min(60vh, 26rem); overflow-y: auto; }
+.raid-reports[hidden] { display: none; }
+.raid-reports.docked { position: static; width: auto; max-height: none; overflow: visible; margin: 0 0 .8rem; }
+.raid-reports.docked .raid-card { box-shadow: none; }
+.raid-card-count { font: 10px var(--mono); color: var(--faint); margin-left: auto; white-space: nowrap; }
+.raid-card-hint { color: var(--faint); }
+.raid-card-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .4rem; font: 10px var(--mono); }
+.raid-card-all { border: 1px solid var(--edge); background: var(--sunk); color: var(--soft); border-radius: 3px; cursor: pointer; font: 10px var(--mono); padding: .1rem .5rem; }
+.raid-card-all:focus-visible { outline: 2px solid var(--god); outline-offset: 1px; }
+.raid-card { background: var(--panel); border: 1px solid var(--god); border-radius: 6px; padding: .6rem .75rem; box-shadow: 0 4px 18px rgba(0,0,0,.45); font: 11px/1.45 var(--sans); color: var(--soft); }
+.raid-card.inbound { border: 2px solid var(--loss); }
+.raid-card.warn { border-color: var(--warn); }
+.raid-card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.raid-card-title { font: 400 1rem var(--serif); color: var(--ink); }
+.raid-card.inbound .raid-card-title { color: var(--loss); }
+.raid-card-close { border: 1px solid var(--edge); background: var(--sunk); color: var(--soft); border-radius: 3px; cursor: pointer; font: 12px var(--mono); padding: 0 .4rem; }
+.raid-card-outcome { margin: .3rem 0; color: var(--ink); }
+.raid-card-outcome.won { color: var(--ok); }
+.raid-card-outcome.lost { color: var(--loss); }
+.raid-card dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; margin: 0; font: 10px var(--mono); }
+.raid-card dt { color: var(--faint); }
+.raid-card dd { margin: 0; color: var(--ink); }
+.cell-detail-col { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.edict-box { background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; padding: .45rem .6rem; font: 10px var(--mono); }
+.edict-head { font: 9.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin-bottom: .3rem; }
+.edict-btn { display: flex; justify-content: space-between; gap: .6rem; width: 100%; font: 10px var(--mono); padding: .3rem .5rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sunk); color: var(--soft); cursor: pointer; text-align: left; }
+.edict-btn:not(:disabled) { border-color: var(--ctl-charged-border); background: var(--ctl-charged-bg); color: var(--ctl-charged-fg); }
+.edict-btn:disabled { opacity: .55; cursor: not-allowed; }
+.edict-price { color: var(--faint); }
+.edict-btn:not(:disabled) .edict-price { color: var(--ctl-charged-fg); opacity: .85; }
+.edict-gloss { color: var(--faint); margin-top: .25rem; font: 10px/1.4 var(--sans); }
+.edict-why { margin: .25rem 0 0; padding-left: 1rem; color: var(--warn); font: 10px/1.4 var(--sans); }
+.edict-slot { cursor: pointer; background: transparent; }
+.edict-slot[data-empty="true"] { color: var(--soft); }
+.edict-slot[data-empty="true"]:hover, .edict-slot[data-empty="true"][aria-pressed="true"] { border-style: solid; border-color: var(--god); color: var(--god); }
+.edict-slot:focus-visible { outline: 2px solid var(--god); outline-offset: 1px; }
+.edict-pick { font: 11px/1.5 var(--sans); color: var(--ink); }
+.choose-target { font: 400 1rem var(--serif); color: var(--god); margin: .4rem 0 0; outline: none; }
+.choose-target.blocked { color: var(--warn); font-size: .9rem; }
+.choose-target-sub { font: 10px var(--mono); color: var(--soft); margin-bottom: .3rem; }
+.edict-pick p { margin: .3rem 0 .5rem; }
+body.edict-picking .grid70 .c { outline: 1px dashed var(--god); outline-offset: 1px; }
+.mage-row { padding: .2rem 0; border-bottom: 1px solid color-mix(in srgb, var(--edge) 50%, transparent); cursor: pointer; }
+.mage-row:hover .mage-row-head { color: var(--god); }
+.mage-row-head { font: 10px var(--mono); color: var(--ink); }
+.mage-row-doing { font: italic 10px var(--serif); color: var(--soft); }
+.mage-row-doing .v { font: 9px var(--mono); font-style: normal; color: var(--faint); }
+.roster-more { margin-top: .25rem; padding: .1rem .4rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sunk); color: var(--soft); font: 9px var(--mono); cursor: pointer; }
+.tradition-label { font: italic 12px var(--serif); color: var(--ink); margin-right: .8rem; }
+.detail-close { flex-shrink: 0; padding: .05rem .4rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sunk); color: var(--soft); font: 9px var(--mono); cursor: pointer; }
+.detail-close:hover { border-color: var(--god); color: var(--ink); }
+.why-denied { margin: .35rem 0; padding: .3rem .45rem; border-left: 2px solid var(--warn); background: var(--sunk); font: 10px/1.45 var(--sans); color: var(--soft); }
+.why-denied ul { margin: .15rem 0 0; padding-left: 1rem; }
+.asc { font: 10px/1.4 var(--sans); color: var(--soft); }
+.asc-open { font: 10px var(--mono); margin-bottom: .3rem; }
+.asc-open.yes { color: var(--god); }
+.asc-open.no { color: var(--faint); }
+.asc-path { font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: .35rem 0 .15rem; }
+.asc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.asc-item { display: grid; grid-template-columns: 1rem 1fr; gap: 0 .3rem; }
+.asc-mark { grid-row: span 3; font: 700 11px var(--mono); }
+.asc-met .asc-mark { color: var(--ok); }
+.asc-unmet .asc-mark { color: var(--loss); }
+.asc-unknown .asc-mark { color: var(--warn); }
+.asc-label { color: var(--ink); }
+.asc-val { font: 10px var(--mono); color: var(--soft); }
+.asc-unknown .asc-val { color: var(--warn); }
+.asc-src, .asc-note { font: 9px var(--mono); color: var(--faint); }
+.asc-foot { margin-top: .4rem; font: 9px var(--mono); color: var(--faint); }
+.god-action .btn-why { display: block; font: italic 9px var(--serif); color: var(--faint); }
+.end-legacy { font: italic 12px var(--serif); color: var(--god); margin: .4rem 0; }
+.asc-summits { margin: .25rem 0; font: 9px var(--mono); color: var(--soft); }
+.asc-summits summary { cursor: pointer; color: var(--ink); }
+.asc-summits .asc-list { max-height: 14rem; overflow-y: auto; margin-top: .2rem; }
+.asc-summit { display: grid; grid-template-columns: 1rem 1fr; gap: 0 .3rem; }
+.asc-summit .asc-mark { grid-row: auto; }
+.asc-summit-met .asc-mark { color: var(--ok); }
+.asc-summit-short .asc-mark { color: var(--warn); }
+.asc-summit-none { color: var(--faint); }
 
-.tradition-row { display: flex; gap: .6rem; max-width: 56rem; width: 100%; flex-wrap: wrap; }
-.tradition-card {
-  flex: 1; min-width: 14rem;
-  padding: .7rem .9rem; border: 2px solid var(--edge);
-  border-radius: 6px; background: var(--panel);
-  cursor: pointer; transition: all 150ms ease;
-}
-.tradition-card:hover { border-color: var(--god); }
-.tradition-card.selected { border-color: var(--god); box-shadow: var(--glow-charged); background: var(--ctl-charged-bg); }
-.tradition-card .tr-name { font: 600 .95rem var(--serif); color: var(--ink); }
-.tradition-card .tr-desc { font: italic 11px var(--serif); color: var(--soft); margin-top: .2rem; line-height: 1.4; }
-.tradition-card.selected .tr-name { color: var(--ctl-charged-fg); }
-
-.setup-magic {
-  max-width: 56rem; width: 100%;
-  display: grid; grid-template-columns: 10rem 1fr; gap: 1rem;
-  align-items: start;
-}
-.setup-toggles { display: flex; flex-direction: column; gap: 3px; }
-.setup-toggle {
-  display: flex; align-items: center; gap: .4rem;
-  padding: .25rem .4rem; border: 1px solid var(--edge);
-  border-radius: 3px; background: transparent;
-  color: var(--faint); font: 11px var(--mono);
-  cursor: pointer; transition: all 120ms ease;
-}
-.setup-toggle:hover { border-color: var(--god); }
-.setup-toggle.on { background: var(--ctl-charged-bg); color: var(--ctl-charged-fg); border-color: var(--ctl-charged-border); box-shadow: var(--glow-soft); }
-.setup-toggle .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-
-.setup-grid-preview {
-  display: grid; grid-template-columns: 2.5rem repeat(14, 1fr); gap: 2px;
-  font: 8px var(--mono);
-}
-.setup-grid-preview .rl { text-align: right; padding-right: .3rem; color: var(--faint); align-self: center; }
-.setup-grid-preview .rl.on { color: var(--ctl-charged-fg); }
-.setup-grid-preview .h { text-align: center; color: var(--faint); writing-mode: vertical-lr; transform: rotate(180deg); height: 3rem; display: flex; align-items: center; justify-content: center; }
-.setup-grid-preview .h.on { color: var(--ctl-charged-fg); text-shadow: 0 0 6px currentColor; }
-.setup-grid-preview .gc {
-  aspect-ratio: 1; border-radius: 2px;
-  background: var(--sunk); border: 1px solid transparent;
-}
-.setup-grid-preview .gc.on {
-  background: color-mix(in srgb, var(--form-hue, var(--god)) 18%, var(--panel));
-  border-color: color-mix(in srgb, var(--form-hue, var(--god)) 40%, transparent);
-  box-shadow: 0 0 8px -3px var(--form-hue, var(--god));
-}
-
-.begin-btn {
-  margin-top: 2rem; padding: .7rem 3rem;
-  font: 600 1rem var(--serif); letter-spacing: .02em;
-  color: var(--ground); background: var(--god);
-  border: none; border-radius: 4px; cursor: pointer;
-  box-shadow: 0 0 20px -4px var(--god);
-  transition: all 150ms ease;
-}
-.begin-btn:hover { box-shadow: 0 0 30px -2px var(--god); transform: scale(1.03); }
-.begin-btn:focus-visible { outline: 2px solid var(--god); outline-offset: 3px; }
-.begin-btn:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }
 </style>
 
-<div class="setup-screen" id="setup-screen">
-  <h1 class="setup-title">Multiverse Mages</h1>
-  <p class="setup-subtitle">You are the god of magic for a universe.</p>
 
-  <div class="setup-section-label">Choose your people</div>
-  <div class="species-grid" id="species-grid"></div>
+<div class="boot-overlay" id="boot-overlay" role="status" aria-live="polite">
+  <div class="ring"></div>
+  <div class="msg" id="boot-msg">Opening your universe…</div>
+  <div class="sub">Fetching its whole history from the server — a long-running universe takes a few seconds.</div>
+</div>
+<div class="toast-container" id="toast-container"></div>
+<div class="raid-reports" id="raid-reports" aria-live="assertive" hidden></div>
 
-  <div class="setup-section-label">Choose your tradition</div>
-  <div class="tradition-row" id="tradition-row"></div>
 
-  <div class="setup-section-label">Choose your starting magic — 2 techniques, 2 forms</div>
-  <div class="setup-magic">
-    <div>
-      <div class="setup-toggles" id="setup-techniques"></div>
-      <div style="height:.6rem"></div>
-      <div class="setup-toggles" id="setup-forms"></div>
+<!-- Hidden *and* inert, with an empty title, until an ending fills it: a
+     script or screen reader reading the page must not find "the universe is
+     over" in a universe that is running (playtest round 3). -->
+<div class="end-overlay" id="end-overlay" hidden inert aria-hidden="true">
+  <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <h2 id="end-title"></h2>
+    <p class="end-sub" id="end-sub"></p>
+    <dl class="end-facts" id="end-facts"></dl>
+    <p class="end-legacy" id="end-legacy"></p>
+    <p class="end-cause" id="end-cause"></p>
+    <div class="end-why" id="end-why"></div>
+    <div class="close-row">
+      <button type="button" class="alt" id="end-review">Review the ruins</button>
+      <button type="button" id="end-begin">Weave a new universe</button>
     </div>
-    <div class="setup-grid-preview" id="setup-grid-preview"></div>
   </div>
-
-  <button class="begin-btn" id="begin-btn" disabled>Begin</button>
 </div>
 
-<div class="app" id="app" hidden>
+<div class="help-modal" id="help-modal" hidden>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 id="help-title">How to play Multiverse Mages</h2>
+    <p class="sub">You are the god of magic for one universe. You never cast a spell and never command a mage. You decide what magic is <em>possible</em>, and your mages discover, teach, write down, and lose it.</p>
+
+    <div class="goal">
+      <b>Your goal:</b> grow a civilization of mages and declare <b>ascension</b> before your universe stagnates or is swallowed by one through a portal. When <b>declare ascension</b> in the God Actions list lights up, it is your moment — press its <b>Declare</b> button. The bottom of the spine shows progress; the <b>World</b> tab shows the mages who live your decisions.
+    </div>
+
+    <h3>Time</h3>
+    <ul>
+      <li>The server keeps time — <span class="guide-pace">at whatever speed this server runs (the bar at the bottom shows it, measured)</span> — even when you close the tab. You can't pause it; that is the point.</li>
+      <li>The <b>year</b> counter in the topbar is the clock. If it is not moving, the episode is over (the badge says so).</li>
+      <li>A god action takes effect on the next month. One per month: a second click in the same month is refused.</li>
+      <li>Reloading, or coming back later in the same browser, returns you to the same universe. <b>new universe</b> (bottom right) leaves it and lets you choose again.</li>
+    </ul>
+
+    <h3>What you actually do</h3>
+    <ul>
+      <li><b>Permit / forbid techniques and forms</b> — the rows and columns of the grid (click a row or column label, or the toggles on the left). This is your main lever: a permitted cell can be researched, a forbidden one cannot — by you <em>or anyone who invades you</em>.</li>
+      <li><b>God Actions</b> (left sidebar): glowing buttons are legal and affordable right now. Click one, then click a <b>candidate</b> in the panel next to the grid to execute. Faded buttons are denied; dotted ones cost more favor than you have.</li>
+      <li><b>Favor</b> is the currency for god actions. It regenerates each tick, faster when mages are productive. Big actions (changing a tradition, inviting a scholar) cost a lot — let it build up.</li>
+      <li><b>Edicts</b> are one-off exceptions to your own rules (permit one forbidden cell, forbid one permitted one). There are only a few slots.</li>
+    </ul>
+
+    <h3>Raiding</h3>
+    <ul>
+      <li><b>What a portal needs.</b> The portal cell is <b>Rego × Limen</b>, and its shallowest portal node builds on knowledge in <b>Intellego × Limen</b> — so both cells must be permitted for your mages to research one. A species can only research as deep as its own ceiling; a people whose ceiling is below the portal node's tier cannot reach it themselves.</li>
+      <li><b>Mastery.</b> A mage who knows a portal node must hold it at <span class="guide-portal-mastery">the mastery the server sets (50% on this server's content)</span> before a portal opens. Mastery fades unless it is practised. <b>Name a holder a raider</b> (Raids tab → Portal knowledge, or Name a raider): a raider's readiness months drill her portal node and hold it up.</li>
+      <li><b>Opening one.</b> On the Raids tab each bubble-mate sits in a portal seat; press its <b>Raid</b> button. It costs favor and passage (the price is on the tab) and sends your raiders through to take libraries, universities and knowledge.</li>
+      <li><b>Reports.</b> Every raid, either way, ends in a report: one at a time, in the corner (or at the top of the Raids tab). × or Esc dismisses it; every report stays in Raid history. Who won is decided by how much of what was on the field the raiders took, not by how the raid ended.</li>
+      <li><b>Defending.</b> When you are raided, every graduated mage fights — wardens, professors, researchers, raiders and populace; students stay out. The raid is fought under <em>your</em> ruleset: a cast your law forbids is stopped, whoever tries it.</li>
+    </ul>
+
+    <h3>Reading the screen</h3>
+    <ul>
+      <li><b>Grid tab</b> — the 70 cells. Lit cells are permitted <em>and known</em>; the number is how many nodes are known. Hover a row or column to see what permitting it would unlock. Click a cell for its detail.</li>
+      <li><b>Activity feed</b> (under the grid) — discoveries, deaths, library growth, as they happen.</li>
+      <li><b>Knowledge tab</b> — the full research tree: what is known, what is next, what is gated.</li>
+      <li><b>World tab</b> — your mages, the university, the portal, and the soul of the place.</li>
+      <li><b>Raids tab</b> — the universes in your portal seats, how strong they look, your raiders, and every raid either way. A raid on you also brings up a report: × or Esc dismisses it, and it stays in Raid history.</li>
+      <li><b>Edicts</b> — click a free <b>+ edict</b> slot under Edicts (left), or any cell on the grid: a forbidden cell offers a <em>dispensation</em> (open just it), a permitted one an <em>interdiction</em> (close just it), and a cell an edict holds offers <em>revoke</em>. You have one slot, plus one per worship tier.</li>
+      <li><b>Console tab</b> — the raw state: every action's legality, resources, provenance.</li>
+    </ul>
+
+    <h3>A good first ten minutes</h3>
+    <ul>
+      <li>Let it run. Watch the feed for discoveries.</li>
+      <li>Click a lit cell, look at what is next in the Knowledge tab.</li>
+      <li>When <b>Encourage research</b> or <b>Assign role</b> glow, use them on something you want to happen.</li>
+      <li>When you can afford it, <b>founding knowledge</b> plants a whole school of magic your mages cannot yet reach.</li>
+      <li>Permit a new technique or form only when you understand what the extra cells will do to an invader, too.</li>
+    </ul>
+
+    <h3>Winning — declaring ascension</h3>
+    <ul>
+      <li><b>Declare ascension</b> (bottom of the God Actions list, free) lights up the moment your universe meets <em>either</em> ending: a <b>Mastery</b> path (a tier-4 worshipped world holding 13 permitted cells whose deepest node a living mage holds, with at least two copies of each surviving, and two completed universities standing) or an <b>Enduring Canon</b> path (four consecutive eras in which the library held most of what it knew and lost no more than two nodes).</li>
+      <li>The <b>Ascension</b> panel on the right is the checklist: each bar with your current value, and a <b>?</b> where the frame does not show the value yet. The Canon is also checked against breadth — how many nodes and cells the universe knows at each era boundary.</li>
+      <li>It can light at the earliest in <b>year 50</b>. Worship tier is the long pole — it climbs from a productive, well-taught populace, so build mages and universities and keep the world busy.</li>
+      <li>When it lights, press its <b>Declare</b> button — that is the win. If the universe ever stagnates instead (no mages, or long unworshipped and unchanging), the episode ends the other way, and the ending screen tells you which happened and what you left behind.</li>
+    </ul>
+
+    <div class="close-row"><button type="button" id="help-close">Back to the universe</button></div>
+  </div>
+</div>
+
+<div class="app" id="app">
   <!-- ======================== TOP BAR ======================== -->
   <div class="topbar">
     <span class="title">Multiverse Mages</span>
@@ -917,24 +1122,27 @@ html, body { height: 100%; overflow: hidden; }
     <button class="tab" data-tab="grid" aria-pressed="true">Grid</button>
     <button class="tab" data-tab="world" aria-pressed="false">World</button>
     <button class="tab" data-tab="knowledge" aria-pressed="false">Knowledge</button>
+    <button class="tab" data-tab="raids" aria-pressed="false" id="raids-tab">Raids</button>
     <button class="tab" data-tab="console" aria-pressed="false">Console</button>
     <span class="spacer"></span>
-    <span class="tick-label">tick</span>
+    <span class="tick-label">tradition</span>
+    <span class="tradition-label" id="tradition-label"></span>
+    <span class="tick-label">year</span>
     <span class="tick-display" id="tick-val">--</span>
-    <span class="tick-label">of</span>
-    <span class="tick-display" id="tick-max">--</span>
     <span class="status-badge" id="status-badge">--</span>
+    <button type="button" class="help-btn" id="help-btn" title="How to play">?</button>
+    <span class="support"><a href="https://buy.stripe.com/aFaeVc2AG6Eb097f0B6c00t" target="_blank" rel="noopener">Support $20+</a> <a class="alt" href="https://www.patreon.com/lizthedeveloper" target="_blank" rel="noopener">or any amount on Patreon</a></span>
     <span id="theme-host"></span>
   </div>
 
   <!-- ======================== LEFT SIDEBAR ======================== -->
   <div class="sidebar-left">
     <div class="sb-section">
-      <div class="sb-head">Techniques</div>
+      <div class="sb-head">Techniques <span class="v" title="Base favor price to permit or forbid; a surcharge applies soon after another constitutional act">favor</span></div>
       <div id="tech-toggles" class="axis-toggles"></div>
     </div>
     <div class="sb-section">
-      <div class="sb-head">Forms</div>
+      <div class="sb-head">Forms <span class="v" title="Base favor price to permit or forbid; a surcharge applies soon after another constitutional act">favor</span></div>
       <div id="form-toggles" class="axis-toggles"></div>
     </div>
     <div class="sb-section">
@@ -961,8 +1169,11 @@ html, body { height: 100%; overflow: hidden; }
           <div class="activity-feed" id="activity-feed">
             <div class="feed-head">Activity</div>
           </div>
-          <div class="cell-detail" id="cell-detail">
-            <span class="hint">Select a cell on the grid</span>
+          <div class="cell-detail-col">
+            <div class="cell-detail" id="cell-detail">
+              <span class="hint">Click any cell on the grid for its detail and its edicts (open or close just that cell)</span>
+            </div>
+            <div id="cell-edicts" hidden></div>
           </div>
         </div>
       </div>
@@ -971,7 +1182,12 @@ html, body { height: 100%; overflow: hidden; }
       <canvas id="world-canvas" style="width:100%;height:100%;display:block"></canvas>
     </div>
     <div class="center-panel" id="panel-knowledge">
-      <div class="knowledge-panel" id="knowledge-list"></div>
+      <div class="knowledge-panel" id="knowledge-list">
+        <div class="knowledge-tree"></div>
+      </div>
+    </div>
+    <div class="center-panel" id="panel-raids">
+      <div class="raid-panel" id="raids-host"></div>
     </div>
     <div class="center-panel" id="panel-console">
       <div class="console-grid">
@@ -992,6 +1208,10 @@ html, body { height: 100%; overflow: hidden; }
       <div class="tier-grid" id="tier-grid"></div>
     </div>
     <div class="sb-section">
+      <div class="sb-head">Ascension</div>
+      <div id="ascension-panel"></div>
+    </div>
+    <div class="sb-section">
       <div class="sb-head">University</div>
       <div id="university-panel"></div>
     </div>
@@ -1004,12 +1224,9 @@ html, body { height: 100%; overflow: hidden; }
   <!-- ======================== SPINE ======================== -->
   <div class="spine-area">
     <div class="spine-controls" style="justify-content:center;gap:.5rem;padding:.5rem">
-      <button type="button" class="advance-btn" data-ticks="1">+1 month</button>
-      <button type="button" class="advance-btn" data-ticks="12">+1 year</button>
-      <button type="button" class="advance-btn" data-ticks="60">+5 years</button>
-      <button type="button" class="advance-btn" data-ticks="240">+20 years</button>
+      <span id="pace-note" style="font:9px var(--mono);color:var(--faint);margin-left:.5rem">the world runs on the server, whether or not you are watching</span>
       <span class="spacer"></span>
-      <button type="button" id="restart-btn">restart</button>
+      <button type="button" id="restart-btn" title="Leave this universe and choose a new one">new universe</button>
     </div>
   </div>
 </div>
@@ -1022,189 +1239,168 @@ html, body { height: 100%; overflow: hidden; }
  */
 
 import { mountThemeControl } from '../shared/theme.js';
-import { openSession, reconstructedCharge, units, mageVocabulary, candidateNamer } from '../shared/session.js';
+import { LiveSessionError, openSession, reconstructedCharge, units, mageVocabulary, candidateNamer, cellCensus, nodeHolders } from '../shared/session.js';
+import { mountRaids } from './raid-panel.js';
+import { edictControls, ascensionNode, paintAscension } from './god-panels.js';
+import { whyDenied, whyDeniedText, foundingWhy, traditionChangeReading, priceText, priceOf, namedMages, stagnationReading, portalStanding, portalLever, portalWhy } from './explain.js';
+import { h } from './dom.js';
+import { loadIdentity, forgetIdentity } from '../shared/identity.js';
 
 // ================================================================ BOOT
-const session = await openSession({ live: '' }).catch((e) => {
-  document.querySelector('.center').innerHTML =
-    `<div style="padding:2rem;color:var(--loss);font:13px var(--mono)">
-      No live universe. Start one with <code>npm run play</code> and open
-      <code>http://localhost:8300/ui/app/</code>.<br><br>${e.message}</div>`;
-  return null;
-});
-if (!session) throw new Error('no session');
-const isLive = session.controls?.live === true;
+// The lobby keeps time. This page joins the universe this browser created on
+// setup.html and only reads it, submitting at most one god action per month.
+// No universe yet: go and choose one. A universe the server no longer has (it
+// restarted; universes live in memory): go and choose again, and say why.
+//
+// Identity comes from storage only, never from the URL. A `?u=` link would let
+// anyone switch a player onto another universe (session fixation), and a token
+// in a URL leaks through history and referrers. Any query or fragment is
+// dropped unread.
+// Read through `identity.js`, which keeps the pair in IndexedDB as well as
+// localStorage: a localStorage write reaches disk seconds late, and a browser
+// closed in that window brought back the universe the player had just left.
+if (location.search !== '' || location.hash !== '') history.replaceState(null, '', location.pathname);
+const identity = await loadIdentity();
+if (identity === null) {
+  location.replace('./setup.html');
+  throw new Error('no universe yet');
+}
+const universeId = identity.id;
+const universeToken = identity.token;
+const tabOnly = identity.tabOnly;
+let session;
+const isLive = true;
+/** The server no longer has this universe: forget it and say why on setup. */
+function universeGone() {
+  // Remembered as left, so a store that still holds it cannot bring it back.
+  forgetIdentity(universeId).finally(() => location.replace('./setup.html?gone=1'));
+  throw new Error('universe gone');
+}
+// Only a 404 means the universe is gone. A network error, a 502 from the proxy
+// or a 503 is the server being briefly unreachable — forgetting a live universe
+// over one would strand the player — so those retry with backoff, saying so.
+for (let attempt = 0, wait = 1000; session === undefined; attempt += 1, wait = Math.min(wait * 2, 30_000)) {
+  try {
+    session = await openSession({
+      live: `/u/${encodeURIComponent(universeId)}`,
+      // Sent on reads too: the owner's polling is what keeps a running
+      // universe from being retired as abandoned.
+      headers: () => ({ 'x-universe-token': universeToken }),
+      onProgress: (bytes, total) => {
+        const mb = (n) => (n / 1048576).toFixed(1);
+        const m = document.getElementById('boot-msg');
+        if (m) m.textContent = total ? `Opening your universe… ${mb(bytes)} of ${mb(total)} MB` : `Opening your universe… ${mb(bytes)} MB received`;
+      },
+    });
+  } catch (e) {
+    if (e instanceof LiveSessionError && e.status === 404) universeGone();
+    const why = e instanceof LiveSessionError ? `the server answered ${e.status}` : 'the server could not be reached';
+    // A banner of its own, not a replacement for the page: the page is built
+    // once on the first successful load, so its DOM must survive the retries.
+    let banner = document.getElementById('reconnect-banner');
+    if (banner === null) {
+      banner = Object.assign(document.createElement('div'), { id: 'reconnect-banner' });
+      banner.setAttribute('role', 'alert');
+      banner.style.cssText = 'position:fixed;inset:0;z-index:10003;display:flex;align-items:center;justify-content:center;'
+        + 'padding:2rem;background:var(--ground);color:var(--warn);font:13px var(--mono);text-align:center';
+      document.body.append(banner);
+    }
+    banner.textContent = `Reconnecting to your universe — ${why}. Trying again in ${Math.round(wait / 1000)} s `
+      + `(attempt ${attempt + 1}). Your universe keeps running on the server meanwhile.`;
+    await new Promise((r) => setTimeout(r, wait));
+  }
+}
+document.getElementById('reconnect-banner')?.remove();
+document.getElementById('boot-overlay')?.setAttribute('hidden', '');
 
 const el = (id) => document.getElementById(id);
 
-// ================================================================ SETUP SCREEN
-{
-  const TECHNIQUES = [
-    { id: 'creo', name: 'Creo', gloss: 'create, heal' },
-    { id: 'intellego', name: 'Intellego', gloss: 'perceive, know' },
-    { id: 'muto', name: 'Muto', gloss: 'transform' },
-    { id: 'perdo', name: 'Perdo', gloss: 'unmake, destroy' },
-    { id: 'rego', name: 'Rego', gloss: 'control, bind' },
-  ];
-  const FORMS = [
-    'animal','aquam','auram','corpus','herbam','ignem','imaginem',
-    'mentem','terram','vim','umbra','fatum','limen','nomen'
-  ];
-  const SPECIES = [
-    { id: 'human', name: 'Human', life: '~80y', desc: 'High curiosity, high fertility, broad aptitude. Wins on volume and breadth.' },
-    { id: 'elf', name: 'Elf', life: '~700y', desc: 'Deep specialist, slow to learn. Few but enduring.' },
-    { id: 'dwarf', name: 'Dwarf', life: '~250y', desc: 'Exceptional retention and scribing. The archivists.' },
-    { id: 'draconic', name: 'Draconic', life: '~1500y', desc: 'Highest depth ceiling, very few. Ancient and terrifying.' },
-    { id: 'gnome', name: 'Gnome', life: '~350y', desc: 'Highest curiosity, poor retention. Erratic geniuses.' },
-    { id: 'orc', name: 'Orc', life: '~60y', desc: 'Low magic, high build-rate, martial. The builders.' },
-  ];
-  const TRADITIONS = [
-    { id: 'vancian', name: 'Vancian Memorization', desc: 'A mage holds limited prepared spells; casting expends them until re-memorized.' },
-    { id: 'true-naming', name: 'True Naming', desc: 'The knowledge instance IS a name. Holding a thing\'s name grants power over it.' },
-    { id: 'art-of-memory', name: 'The Art of Memory', desc: 'Knowledge stored in a mental palace. Unburnable, unstealable, dies with the mage.' },
-  ];
-
-  const setup = { species: null, tradition: 0, techniques: new Set(['intellego', 'rego']), forms: new Set(['mentem', 'terram']) };
-
-  function renderSetup() {
-    // Species cards
-    const sg = el('species-grid');
-    sg.innerHTML = SPECIES.map(s =>
-      `<div class="species-card${setup.species === s.id ? ' selected' : ''}" data-sp="${s.id}">
-        <div class="sp-name">${s.name}</div>
-        <div class="sp-life">${s.life}</div>
-        <div class="sp-desc">${s.desc}</div>
-      </div>`
-    ).join('');
-    sg.querySelectorAll('.species-card').forEach(c => c.addEventListener('click', () => {
-      setup.species = c.dataset.sp;
-      renderSetup();
-    }));
-
-    // Tradition cards
-    const tr = el('tradition-row');
-    tr.innerHTML = TRADITIONS.map((t, i) =>
-      `<div class="tradition-card${setup.tradition === i ? ' selected' : ''}" data-ti="${i}">
-        <div class="tr-name">${t.name}</div>
-        <div class="tr-desc">${t.desc}</div>
-      </div>`
-    ).join('');
-    tr.querySelectorAll('.tradition-card').forEach(c => c.addEventListener('click', () => {
-      setup.tradition = Number(c.dataset.ti);
-      renderSetup();
-    }));
-
-    // Technique toggles
-    const st = el('setup-techniques');
-    st.innerHTML = TECHNIQUES.map(t =>
-      `<button class="setup-toggle${setup.techniques.has(t.id) ? ' on' : ''}" data-id="${t.id}">
-        <span class="dot"></span>${t.name}
-      </button>`
-    ).join('');
-    st.querySelectorAll('.setup-toggle').forEach(btn => btn.addEventListener('click', () => {
-      const id = btn.dataset.id;
-      if (setup.techniques.has(id)) setup.techniques.delete(id);
-      else if (setup.techniques.size < 2) setup.techniques.add(id);
-      renderSetup();
-    }));
-
-    // Form toggles
-    const sf = el('setup-forms');
-    sf.innerHTML = FORMS.map(f =>
-      `<button class="setup-toggle${setup.forms.has(f) ? ' on' : ''}" data-id="${f}" style="color:${setup.forms.has(f) ? `var(--${f})` : ''}">
-        <span class="dot"></span>${f}
-      </button>`
-    ).join('');
-    sf.querySelectorAll('.setup-toggle').forEach(btn => btn.addEventListener('click', () => {
-      const id = btn.dataset.id;
-      if (setup.forms.has(id)) setup.forms.delete(id);
-      else if (setup.forms.size < 2) setup.forms.add(id);
-      renderSetup();
-    }));
-
-    // Grid preview
-    const gp = el('setup-grid-preview');
-    let gh = '<div></div>'; // empty corner
-    for (const f of FORMS) {
-      gh += `<div class="h${setup.forms.has(f) ? ' on' : ''}" style="color:var(--${f})">${f.slice(0,3)}</div>`;
-    }
-    for (const t of TECHNIQUES) {
-      gh += `<div class="rl${setup.techniques.has(t.id) ? ' on' : ''}">${t.name}</div>`;
-      for (const f of FORMS) {
-        const on = setup.techniques.has(t.id) && setup.forms.has(f);
-        gh += `<div class="gc${on ? ' on' : ''}" style="--form-hue:var(--${f})"></div>`;
-      }
-    }
-    gp.innerHTML = gh;
-
-    // Begin button
-    el('begin-btn').disabled = !setup.species || setup.techniques.size < 1 || setup.forms.size < 1;
+// A submit that cannot be a no-op to the player. The gate reports a refused
+// action as admitted:false with its own word for why, over HTTP 200 — an old
+// handler logged that to the console and the button clicked into silence.
+const REJECT_HINTS = {
+  masked: 'the server refuses it this tick',
+  'empty-slot': 'that target is gone or moved — the world advanced while this list was on screen. The list is redrawn; try again',
+  'non-integer-parameter': 'that target is not valid this tick',
+  'parameter-out-of-range': 'that target is not valid this tick',
+  'missing-slot': 'no target was chosen',
+  'unknown-action': 'this server does not know that action',
+  'target-moved': 'that target is no longer on offer — the world moved on while this list was on screen. Nothing was spent; the list is redrawn',
+};
+/**
+ * The gate's refusal in words. For `masked` the gate says only "no", so the
+ * page adds what the frame shows (explain.js) — never a bare code.
+ */
+function rejectionText(kind, rejection) {
+  if (typeof rejection === 'string' && rejection.startsWith('episode-')) {
+    return `the universe has ended (${rejection.slice('episode-'.length)})`;
   }
-
-  renderSetup();
-
-  // Skip setup with ?play in URL — deferred until godRuleset exists
-  if (location.search.includes('play')) {
-    el('setup-screen').hidden = true;
-    el('app').hidden = false;
-    setTimeout(() => { try { refreshRuleset(); paint(); } catch(e) { console.warn('skip-setup deferred:', e.message); } }, 500);
+  if (rejection === 'masked') {
+    const why = whyDenied(session.last(), session.content, kind);
+    if (why.length > 0) return why.map((r) => r.text).join('; ');
   }
-
-  el('begin-btn').addEventListener('click', async () => {
-    el('setup-screen').hidden = true;
-    el('app').hidden = false;
-
-    // Apply the chosen ruleset — reset, forbid, then warm up
-    if (isLive) {
-      // Reset with a few warm-up ticks so the universe has favor to spend on forbids
-      const body = { seed: Date.now(), ticks: 4000, warm: 6 };
-      await fetch('/live/reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-
-      // Forbid unselected techniques (action 2 = forbid technique, 1-based bit)
-      for (let i = 0; i < TECHNIQUES.length; i++) {
-        if (!setup.techniques.has(TECHNIQUES[i].id)) {
-          await fetch('/live/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ kind: 2, params: [i + 1] }),
-          });
-        }
-      }
-      // Forbid unselected forms (action 4 = forbid form, 1-based bit)
-      for (let i = 0; i < FORMS.length; i++) {
-        if (!setup.forms.has(FORMS[i])) {
-          await fetch('/live/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ kind: 4, params: [i + 1] }),
-          });
-        }
-      }
-      // Warm up 1 year so the universe has its first discoveries
-      await fetch('/live/advance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticks: 12 }),
-      });
-
-      // Advance 1 more tick to make the forbids take effect
-      await fetch('/live/advance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticks: 1 }),
-      });
-
-    }
-
-    // Refresh ruleset from the (now reset) server and paint
-    refreshRuleset();
-    paint();
-  });
+  return REJECT_HINTS[rejection] ?? 'the world refused it this tick';
 }
+async function submitAction(kind, params, label, doneLabel = label, expect) {
+  const payload = await session.submit(kind, params, expect);
+  if (payload && payload.admitted === false) {
+    showToast(`!${label} — refused: ${rejectionText(kind, payload.rejection)}.`, 5000);
+  } else if (doneLabel !== null) {
+    showToast(doneLabel);
+  }
+  return payload;
+}
+// One god action from a panel (raids, edicts): waits out a submit already in
+// flight rather than racing it, reports the gate's answer, and repaints.
+async function act(kind, params, label, expect) {
+  if (state.busy || held()) {
+    showToast('!Another action is waiting for this month\'s tick — try again in a moment.', 3500);
+    return null;
+  }
+  state.busy = true;
+  try {
+    const law = CONSTITUTIONAL.has(kind) ? lawBefore() : null;
+    const payload = await submitAction(kind, params, label, law === null ? label : null, expect);
+    if (payload && payload.admitted !== false) watchEffect(kind, expect, label.replace(/^[^:]*:\s*/u, ''));
+    if (law !== null && payload && payload.admitted !== false) watchLaw(law, label, `${label}: done`);
+    noteAdmitted(kind, payload);
+    refreshRuleset();
+    return payload;
+  } catch (e) {
+    submitFailed(e, label);
+    return null;
+  } finally {
+    state.busy = false;
+    paint();
+  }
+}
+// Toasts: newest on top, at most three, each gone after a few seconds or on
+// a click. A stack of eight stale refusals is noise that hides the new one.
+const TOAST_MAX = 3;
+function showToast(msg, duration = 3000) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  if (msg instanceof Error || String(msg).startsWith('!')) {
+    t.classList.add('error');
+    msg = String(msg).replace(/^!/, '');
+  }
+  t.textContent = msg;
+  t.title = 'Click to dismiss';
+  const host = el('toast-container');
+  host.prepend(t);
+  const live = [...host.querySelectorAll('.toast:not(.fade-out)')];
+  for (const old of live.slice(TOAST_MAX)) old.remove();
+  let gone = false;
+  const dismiss = () => {
+    if (gone) return;
+    gone = true;
+    t.classList.add('fade-out');
+    setTimeout(() => t.remove(), 450);
+  };
+  t.addEventListener('click', dismiss);
+  setTimeout(dismiss, Math.min(duration, 6000));
+}
+
 // Read the live ruleset from the current frame
 function liveRuleset() {
   const f = session.last?.() ?? session.frame?.(0);
@@ -1222,7 +1418,9 @@ function godPermits(techId, formId) {
   return godRuleset.techniques[techId] && godRuleset.forms[formId];
 }
 function refreshRuleset() { godRuleset = liveRuleset(); }
-const state = { tab: 'grid', selectedCell: null, selectedAction: null, selectedMage: null, hoverAxis: null, busy: false };
+/** The Raids tab controller; mounted near the end of this script. */
+let raids = null;
+const state = { tab: 'grid', selectedCell: null, selectedAction: null, selectedMage: null, hoverAxis: null, busy: false, weaving: false, ended: false, edictPick: false };
 
 // ================================================================ LIVE STATE
 // No precomputed series in live mode — we only have the current frame
@@ -1241,8 +1439,124 @@ for (const btn of document.querySelectorAll('.topbar .tab')) {
     for (const p of document.querySelectorAll('.center-panel')) {
       p.classList.toggle('active', p.id === `panel-${state.tab}`);
     }
+    raids?.place();
     paint();
   });
+}
+
+// ================================================================ CONSTITUTIONAL ACTS
+// Permit / forbid a technique or form (actions 1–4) and the three edict verbs
+// (5–7) are the god's constitutional acts. Each has a base price in content
+// (`content.actionCosts`, `content.actionMaterialCosts`); the server adds a
+// surcharge when another constitutional act landed only a few months before
+// (§5.2's "unease"). The surcharge's window and rate are god constants this
+// server does not publish to the page, and the charged price is not in the
+// frame — so the page shows the base price, labels it as such, and says when
+// this page last made such an act. It never computes the surcharge itself.
+const CONSTITUTIONAL = new Set([1, 2, 3, 4, 5, 6, 7]);
+let lastConstitutionalTick = null;
+function noteAdmitted(kind, payload) {
+  if (!CONSTITUTIONAL.has(kind) || !payload || payload.admitted === false) return;
+  lastConstitutionalTick = session.last().clock().worldTick;
+}
+function surchargeNote() {
+  const base = 'Base price from content. The server adds a surcharge if another permit, forbid or edict landed only a few months before, and each recent change to the same technique or form raises its price again; neither is published to this page. If the real price is more than your favor, the act is refused when the month resolves and nothing is charged — the page will say so.';
+  if (lastConstitutionalTick === null) return base;
+  const ago = session.last().clock().worldTick - lastConstitutionalTick;
+  return `${base} Your last one from this page was ${ago} month${ago === 1 ? '' : 's'} ago.`;
+}
+const axisOn = (kind, item) => (kind === 'technique' ? godRuleset.techniques[item.id] : godRuleset.forms[item.id]);
+const axisActionId = (kind, on) => (kind === 'technique' ? (on ? 2 : 1) : (on ? 4 : 3));
+function axisTitle(kind, item) {
+  const on = axisOn(kind, item);
+  const id = axisActionId(kind, on);
+  return `${on ? 'Forbid' : 'Permit'} ${item.name} — costs ${priceText(session.content, id)} (base price; + surcharge if soon after another constitutional act)`;
+}
+
+// A confirm step for an act that costs something. Resolves true on Confirm.
+// `denied` (from whyDenied) disables Confirm and says why instead of letting
+// the click go to the server to be refused.
+function confirmAct({ title, price, body, note, denied = [] }) {
+  return new Promise((resolve) => {
+    const prev = document.activeElement;
+    const done = (ok) => { modal.remove(); window.removeEventListener('keydown', onKey, true); prev?.focus?.(); resolve(ok); };
+    const onKey = (ev) => {
+      if (ev.key === 'Escape') { ev.stopPropagation(); done(false); }
+      if (ev.key === 'Enter' && denied.length === 0) { ev.preventDefault(); done(true); }
+    };
+    const ok = h('button', { type: 'button', className: 'confirm-ok', disabled: denied.length > 0, onclick: () => done(true) }, denied.length > 0 ? 'Not available' : 'Confirm');
+    const modal = h('div', { className: 'confirm-modal', onclick: (ev) => { if (ev.target === modal) done(false); } },
+      h('div', { className: 'confirm-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'confirm-title' },
+        h('h2', { id: 'confirm-title' }, title),
+        h('div', { className: 'confirm-price' }, h('span', { className: 'k' }, 'costs'), ' ', price),
+        body ? h(body instanceof Node ? 'div' : 'p', { className: 'confirm-body' }, body) : null,
+        note ? h('p', { className: 'confirm-note' }, note) : null,
+        denied.length > 0
+          ? h('div', { className: 'why-denied', role: 'note' }, h('b', {}, 'Not available this tick'),
+            h('ul', {}, denied.map((r) => h('li', { title: `read from ${r.source}` }, r.text))))
+          : null,
+        h('div', { className: 'close-row' },
+          h('button', { type: 'button', className: 'alt', onclick: () => done(false) }, 'Cancel'), ok)));
+    document.body.append(modal);
+    window.addEventListener('keydown', onKey, true);
+    (denied.length > 0 ? modal.querySelector('.alt') : ok).focus();
+  });
+}
+
+// The server takes one god action per world tick. A second one in the same
+// month is refused with 409; say so, and hold the controls until the next
+// frame arrives rather than letting the player click into the same wall.
+function submitFailed(e, label) {
+  console.error('submit failed', e);
+  if (e instanceof LiveSessionError && e.status === 409 && /queued/u.test(e.message)) {
+    state.heldUntilFrame = session.frameCount;
+    showToast('!One act of god per month — an act is already waiting on this month. Try again next month.', 4500);
+    paint();
+    return;
+  }
+  if (e instanceof LiveSessionError && e.status === 409) {
+    showToast(`!${label} — the universe has ended; nothing more can be done in it.`, 4500);
+    return;
+  }
+  showToast(`!${label} — ${e?.message ?? 'the action failed'}`, 4500);
+}
+const held = () => state.heldUntilFrame !== undefined && session.frameCount <= state.heldUntilFrame;
+
+function busyToast() {
+  showToast('!One act of god per month — your last act is still waiting on this month. Try again next month.', 3500);
+}
+
+async function toggleAxis(kind, item) {
+  if (state.busy || held()) { busyToast(); return; }
+  if (state.ended) { showToast(`!The universe has ended (${session.last().status()}) — nothing can be changed.`, 4000); return; }
+  const on = axisOn(kind, item);
+  const id = axisActionId(kind, on);
+  const verb = `${on ? 'Forbid' : 'Permit'} ${item.name}`;
+  const body = on
+    ? `Every cell in the ${item.name} ${kind === 'technique' ? 'row' : 'column'} closes (unless an edict holds it open). What your mages already know there is kept, but stops growing.`
+    : `Opens the ${item.name} ${kind === 'technique' ? 'row' : 'column'} wherever its ${kind === 'technique' ? 'form' : 'technique'} is also permitted. Hover the toggle to see which cells light.`;
+  const confirmed = await confirmAct({
+    title: `${verb}?`,
+    price: priceText(session.content, id),
+    body,
+    note: surchargeNote(),
+    denied: whyDenied(session.last(), session.content, id),
+  });
+  if (!confirmed) return;
+  if (state.busy || held()) { busyToast(); return; }
+  state.busy = true;
+  try {
+    const law = lawBefore();
+    const payload = await submitAction(id, [item.bit + 1], verb, null); // 1-based axis bit
+    if (payload && payload.admitted !== false) watchLaw(law, verb, `${on ? 'Forbade' : 'Permitted'} ${item.name}`);
+    noteAdmitted(id, payload);
+    refreshRuleset();
+  } catch (e) {
+    submitFailed(e, verb);
+  } finally {
+    state.busy = false;
+    paint();
+  }
 }
 
 // ================================================================ BUILD GRID (once)
@@ -1259,12 +1573,9 @@ for (const f of forms) {
   const h = document.createElement('span');
   h.className = `h h-base f-${f.id}`;
   h.textContent = f.name;
-  h.title = `Click to ${godRuleset.forms[f.id] ? 'forbid' : 'permit'} ${f.name}`;
+  h.title = axisTitle('form', f);
   h.dataset.fid = f.id;
-  h.addEventListener('click', () => {
-    godRuleset.forms[f.id] = !godRuleset.forms[f.id];
-    paint();
-  });
+  h.addEventListener('click', () => toggleAxis('form', f));
   gridEl.append(h);
   formHeaders.set(f.id, h);
 }
@@ -1272,12 +1583,9 @@ for (const t of techniques) {
   const rl = document.createElement('span');
   rl.className = 'rl';
   rl.textContent = t.name;
-  rl.title = `Click to ${godRuleset.techniques[t.id] ? 'forbid' : 'permit'} ${t.name}`;
+  rl.title = axisTitle('technique', t);
   rl.dataset.tid = t.id;
-  rl.addEventListener('click', () => {
-    godRuleset.techniques[t.id] = !godRuleset.techniques[t.id];
-    paint();
-  });
+  rl.addEventListener('click', () => toggleAxis('technique', t));
   gridEl.append(rl);
   techLabels.set(t.id, rl);
   for (const f of forms) {
@@ -1285,10 +1593,13 @@ for (const t of techniques) {
     c.className = `c f-${f.id}`;
     c.title = `${t.name} ${f.name}`;
     c.addEventListener('click', () => {
+      const picking = state.edictPick === true;
+      state.edictPick = false;
       state.selectedCell = `${t.id}-${f.id}`;
       state.selectedAction = null;
       state.selectedMage = null;
       paint();
+      if (picking) el('cell-edicts')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     gridEl.append(c);
     cellNodes.set(`${t.id}-${f.id}`, c);
@@ -1303,19 +1614,8 @@ for (const t of techniques) {
   const btn = document.createElement('button');
   btn.className = 'axis-toggle';
   btn.dataset.tid = t.id;
-  btn.innerHTML = `<span class="dot"></span>${t.name}<span class="gloss">${t.gloss || ''}</span>`;
-  btn.addEventListener('click', async () => {
-    if (state.busy) return;
-    const tBit = session.content.techniques.find(ct => ct.id === t.id)?.bit ?? techniques.indexOf(t);
-    const on = godRuleset.techniques[t.id];
-    state.busy = true;
-    try {
-      await session.submit(on ? 2 : 1, [tBit + 1]); // 1=permit, 2=forbid; 1-based
-      refreshRuleset();
-      paint();
-    } catch (e) { console.error('submit failed', e); }
-    state.busy = false;
-  });
+  btn.innerHTML = `<span class="dot"></span>${t.name}<span class="gloss">${t.gloss || ''}</span><span class="axis-price"></span>`;
+  btn.addEventListener('click', () => toggleAxis('technique', t));
   btn.addEventListener('mouseenter', () => { state.hoverAxis = { type: 'technique', id: t.id }; paintGrid(); });
   btn.addEventListener('mouseleave', () => { state.hoverAxis = null; paintGrid(); });
   techTogglesEl.append(btn);
@@ -1324,59 +1624,313 @@ for (const f of forms) {
   const btn = document.createElement('button');
   btn.className = 'axis-toggle';
   btn.dataset.fid = f.id;
-  btn.style.color = godRuleset.forms[f.id] ? `var(--${f.id})` : '';
-  btn.innerHTML = `<span class="dot"></span>${f.name}<span class="gloss">${f.gloss || ''}</span>`;
-  btn.addEventListener('click', async () => {
-    if (state.busy) return;
-    const fBit = session.content.forms.find(cf => cf.id === f.id)?.bit ?? forms.indexOf(f);
-    const on = godRuleset.forms[f.id];
-    state.busy = true;
-    try {
-      await session.submit(on ? 4 : 3, [fBit + 1]); // 3=permit, 4=forbid; 1-based
-      refreshRuleset();
-      paint();
-    } catch (e) { console.error('submit failed', e); }
-    state.busy = false;
-  });
+  // The form's hue rides on the dot only: coloured text on the selected
+  // (teal) background is unreadable in the light theme.
+  btn.style.setProperty('--hue', `var(--${f.id})`);
+  btn.innerHTML = `<span class="dot"></span>${f.name}<span class="gloss">${f.gloss || ''}</span><span class="axis-price"></span>`;
+  btn.addEventListener('click', () => toggleAxis('form', f));
   btn.addEventListener('mouseenter', () => { state.hoverAxis = { type: 'form', id: f.id }; paintGrid(); });
   btn.addEventListener('mouseleave', () => { state.hoverAxis = null; paintGrid(); });
   formTogglesEl.append(btn);
 }
 
-// ================================================================ ADVANCE CONTROLS (live mode)
 function drawSpine() {} // no-op in live mode
 
-for (const btn of document.querySelectorAll('.advance-btn')) {
-  btn.addEventListener('click', async () => {
-    if (state.busy) return;
-    state.busy = true;
-    btn.disabled = true;
-    try {
-      await session.advance(Number(btn.dataset.ticks));
-      refreshRuleset();
-      paint();
-    } catch (e) { console.error('advance failed', e); }
-    btn.disabled = false;
-    state.busy = false;
-  });
+// ================================================================ THE CLOCK RUNS — on the server
+// The lobby steps every universe once per world tick (1 tick/s by default),
+// whether or not any page is open. This page cannot advance, pause or reset
+// it; it polls for the frames it does not have and redraws when there are any.
+//
+// The badge is what tells the player the clock moved or stopped. It is set in
+// paint(), which re-derives it from the frame every tick — so a badge cannot go
+// stale against the world it claims to describe.
+function paintStatusBadge(clock, f) {
+  const worldDead = f.status() !== 'running';
+  const b = el('status-badge');
+  b.textContent = clock.engaged ? 'engagement'
+    : worldDead ? f.status()
+    : 'running';
+  b.title = clock.engaged
+    ? 'A raid is in progress — the two universes fight over this tick'
+    : worldDead ? `The episode ended: ${f.status()}. Press "new universe" to choose another.`
+    : tabOnly
+      ? `The world runs on the server, ${paceText()}. This browser refused lasting storage, so closing this tab loses your way back to this universe.`
+      : `The world runs on the server — ${paceText()}, whether or not you are watching.`;
 }
 
-const restartBtn = el('restart-btn');
-if (restartBtn) {
-  restartBtn.addEventListener('click', async () => {
-    if (state.busy) return;
-    state.busy = true;
-    try {
-      await session.restart(Date.now(), 0);
+// A finished run shows its ending once — not every paint. The server stops
+// ticking a universe the moment it ends, so the overlay's facts do not move.
+function checkEnd(f) {
+  if (!f || state.weaving || state.ended) return;
+  if (f.status() === 'running') return;
+  state.ended = true;
+  showEndScreen(f);
+}
+
+if (tabOnly) {
+  showToast('!This browser refused lasting storage: your universe is kept for this tab only. Closing the tab loses your way back to it.', 9000);
+}
+
+// The server keeps time (lobby tickAll). The page only reads.
+const POLL_MS = 1000;
+// The tick interval is a server flag the page is not told, so the speed shown
+// is measured: frames gained over the last ~15 s of polling.
+const paceSamples = [];
+function notePace() {
+  paceSamples.push({ at: performance.now(), frames: session.frameCount });
+  while (paceSamples.length > 2 && paceSamples[paceSamples.length - 1].at - paceSamples[0].at > 15_000) paceSamples.shift();
+}
+function paceText() {
+  const a = paceSamples[0];
+  const b = paceSamples[paceSamples.length - 1];
+  if (!a || !b || b.at - a.at < 3000 || b.frames === a.frames) return 'speed being measured';
+  const perSec = (b.frames - a.frames) / ((b.at - a.at) / 1000);
+  return perSec >= 0.95 && perSec <= 1.05 ? 'about one month per second (measured)' : `about ${perSec < 10 ? perSec.toFixed(1) : Math.round(perSec)} months per second (measured)`;
+}
+async function pollOnce() {
+  if (document.hidden || state.ended) return;
+  try {
+    const gained = await session.poll();
+    notePace();
+    if (gained > 0) {
       refreshRuleset();
       paint();
-    } catch (e) { console.error('restart failed', e); }
-    state.busy = false;
+    }
+  } catch (e) {
+    // A server restart: the universe is gone, and a page that kept saying
+    // "running" over a frozen world would be lying.
+    if (e instanceof LiveSessionError && e.status === 404) { universeGone(); return; }
+    /* Anything else — a network blip, or a paint that threw — is logged and
+       the next poll retries. Swallowing it silently is how a frozen page went
+       unexplained; letting it escape would not stop the interval but would
+       hide the cause just the same. */
+    console.error('poll failed; retrying on the next interval', e);
+  }
+}
+setInterval(pollOnce, POLL_MS);
+// A tab coming back from the background catches up at once rather than on the
+// next interval.
+document.addEventListener('visibilitychange', pollOnce);
+
+// The help modal
+const helpModal = el('help-modal');
+const helpBtn = el('help-btn');
+function setHelp(open) {
+  if (!helpModal) return;
+  helpModal.hidden = !open;
+}
+if (helpBtn) helpBtn.addEventListener('click', () => setHelp(true));
+// The guide's portal threshold, from the content this server publishes.
+{
+  const pm = session.content.portal;
+  if (pm && pm.masteryMax > 0) {
+    for (const g of document.querySelectorAll('.guide-portal-mastery')) g.textContent = `${Math.round((pm.usableMastery * 100) / pm.masteryMax)}% mastery or more`;
+  }
+}
+const helpClose = el('help-close');
+if (helpClose) helpClose.addEventListener('click', () => setHelp(false));
+helpModal?.addEventListener('click', (ev) => { if (ev.target === helpModal) setHelp(false); });
+window.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') setHelp(false);
+  if ((ev.key === '?' || (ev.key === 'h' && !ev.metaKey && !ev.ctrlKey && !ev.altKey)) && el('help-modal')?.hidden) setHelp(true);
+});
+
+// A new universe is a new choice of species, tradition and square, so it is
+// made on the setup page. This one keeps running on the server (until it ends
+// and nobody has looked at it for an hour); its id is forgotten here.
+function weaveNewUniverse() {
+  // Hand the universe being left to setup.html, which names it as `retire` on
+  // its create so the server frees that slot at once instead of letting it
+  // idle out. Kept for this tab only, and never in a URL.
+  try {
+    sessionStorage.setItem('mm.retireId', universeId);
+    sessionStorage.setItem('mm.retireToken', universeToken);
+  } catch { /* refused: it idles out instead */ }
+  // Forgotten, and remembered as left, before the page moves: a pair that
+  // lingered in a store the browser had not yet flushed would otherwise be
+  // read back as this browser's universe the next time it opened.
+  forgetIdentity(universeId).finally(() => { location.href = './setup.html'; });
+}
+const restartBtn = el('restart-btn');
+if (restartBtn) {
+  restartBtn.addEventListener('click', () => weaveNewUniverse());
+}
+
+// ================================================================ THE ENDGAME
+// A universe ends three ways — ascended (you declared the path), stagnated
+// (it stopped producing the world that pays worship), or truncated (the
+// caller's step limit). All three are a *finished run*, and a finished run
+// deserves a screen, not a tooltip: the facts of what it left behind, and the
+// door out. The one action that never had a path in the UI is declare
+// ascension itself — it takes no candidates, and the only way to execute an
+// action was clicking a candidate, so the goal could be selected and never
+// fired. It is legal (mask 1) exactly when the server's own qualification
+// says the moment is open, so the button lights on the same fact that makes
+// the submit succeed.
+async function fireAscension() {
+  if (state.weaving) return;
+  // The world moves every second; a Declare that lands on an in-flight
+  // advance waits for the tick to settle rather than silently no-opping —
+  // a goal button that eats a click is a dead button, the exact failure this
+  // page has been fixing.
+  for (let i = 0; i < 25 && state.busy; i += 1) await new Promise((r) => setTimeout(r, 200));
+  if (state.busy) {
+    showToast('!The world is mid-tick — declare ascension in a moment.', 4000);
+    return;
+  }
+  const f = session.last();
+  const m = f.actions().find((a) => a.id === 15);
+  if (!m || !m.legal) {
+    showToast('!Declare ascension — the path is not open this tick. Keep the world climbing.', 4500);
+    return;
+  }
+  state.busy = true;
+  try {
+    // No parameters: the gate admits action 15 as submitted, and the server
+    // commits the terminal reason the qualification it just recomputed chose.
+    const payload = await session.submit(15, []);
+    if (payload && payload.admitted === false) {
+      showToast(`!Declare ascension — ${rejectionText(15, payload.rejection)}. The moment passed; it may open again.`, 4500);
+    } else {
+      showToast('Ascension declared. The universe ends as it chose to.');
+    }
+    refreshRuleset();
+    state.selectedAction = null;
+    paint();
+  } catch (e) {
+    submitFailed(e, 'Declare ascension');
+  }
+  state.busy = false;
+}
+
+const END_COPY = {
+  ascended: {
+    title: 'Ascension — the universe is over',
+    cause: 'Your civilization met the path and you declared it. What it left behind is the measure of the run.'
+  },
+  stagnated: {
+    title: 'Stagnation — the universe is over',
+    cause: 'The world stopped producing what sustains it — its mages, its worship, or its discoveries — for long enough that it drifted past its own horizon. The ending the world made for itself.'
+  },
+  truncated: {
+    title: 'The horizon — the universe is over',
+    cause: 'Your universe lived out every year this server gives a universe. That is not a ruin: nothing failed, and it might have gone further. It simply ran out of time before it ascended.'
+  },
+  abandoned: {
+    title: 'Abandoned — the universe is over',
+    cause: 'Nobody with this universe’s key looked in on it for long enough that the server ended it, so its slot could go to someone playing. It is not one of the rules’ endings and carries nothing into your next universe.'
+  }
+};
+function showEndScreen(f) {
+  const st = f.status();
+  const o = el('end-overlay');
+  if (!o) return;
+  const clock = f.clock();
+  const r = f.resources();
+  const census = cellCensus(f);
+  const deepest = f.knowledge().reduce((m, c) => Math.max(m, c.deepestTier || 0), 0);
+  const mages = f.mageBuckets().reduce((n, b) => n + b.living, 0);
+  const inst = f.institutions();
+  const copy = END_COPY[st] ?? END_COPY.truncated;
+  el('end-title').textContent = copy.title;
+  el('end-sub').textContent = `year ${Math.floor(clock.worldTick / 12)} · era ${clock.era}`;
+  const fact = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  el('end-facts').innerHTML =
+    fact('mages left behind', `${mages} living`)
+    // The grid's definition, with the grid's label: a cell "with discoveries"
+    // holds at least one known node, permitted or not.
+    + fact('cells with discoveries', `${census.withDiscoveries} of ${census.total}`
+      + (census.withDiscoveriesPermitted === null ? '' : ` (${census.withDiscoveriesPermitted} still permitted)`))
+    + fact('discoveries known', `${census.nodesKnown}${census.nodesKnown > 0 ? ` — the deepest at tier ${deepest} of ${Math.max(0, ...(session.content.nodes ?? []).map((n) => n.tier))}` : ''}`)
+    + fact('worship', `tier ${r.worshipTier}`)
+    + fact('universities', inst.universities)
+    + fact('favor in the bank', r.favor.toFixed(r.favor < 10 ? 1 : 0))
+    + fact('prestige this universe began with', r.prestige.toFixed(r.prestige < 10 ? 1 : 0));
+  el('end-cause').textContent = copy.cause;
+  paintEndLegacy();
+  // Stagnation has three triggers and the frame names none of them. Say which
+  // the run's own frames leave possible, with the readings, rather than a
+  // generic sentence the summary above can contradict.
+  const why = el('end-why');
+  why.replaceChildren();
+  if (st === 'stagnated') {
+    const reading = stagnationReading(session);
+    const possible = reading.rules.filter((x) => x.possible);
+    why.append(
+      h('p', { className: 'end-why-head' },
+        possible.length === 1
+          ? `The rule that ended it: ${possible[0].text}.`
+          : `The server does not say which rule ended it. Going by what this universe recorded, it was ${possible.map((x) => x.text).join(', or ')}.`),
+      h('ul', {}, reading.rules.map((x) => h('li', { className: x.possible ? 'possible' : 'ruled-out' },
+        h('b', {}, x.possible ? 'possible — ' : 'ruled out — '), `${x.text}: ${x.evidence}.`))));
+  }
+  o.hidden = false;
+  o.inert = false;
+  o.removeAttribute('aria-hidden');
+}
+/**
+ * What this ending carries into the next universe, as the server will pay it:
+ * `GET /u/<id>/live/legacy` reads the same `legacy()` that `/api/create`'s
+ * retire spends. Not the frame's prestige — that is what this universe began
+ * with, which is 0 for a first universe whatever its ending earned.
+ */
+async function paintEndLegacy() {
+  const p = el('end-legacy');
+  if (!p) return;
+  p.textContent = 'Reading what this ending carries forward…';
+  let body;
+  try {
+    const res = await fetch(`/u/${encodeURIComponent(universeId)}/live/legacy`, { headers: { 'x-universe-token': universeToken } });
+    if (!res.ok) throw new Error(String(res.status));
+    body = await res.json();
+  } catch {
+    p.textContent = 'Could not read what this ending carries forward; the server will still pay it when you weave a new universe.';
+    return;
+  }
+  p.textContent = legacySentence(body.legacy);
+}
+/** One sentence for a `LegacyRecord` (fixed-point favor, materials and prestige; counts for people and books). */
+function legacySentence(legacy) {
+  if (legacy === null || legacy === undefined) {
+    return 'This ending carries nothing forward — only a universe that ascends, stagnates or reaches the server’s last year leaves a legacy.';
+  }
+  const fp = (v) => { const x = v / 1024; return x.toFixed(x < 10 ? 1 : 0); };
+  const ch = legacy.channels ?? {};
+  const parts = [];
+  if (ch.favor > 0) parts.push(`${fp(ch.favor)} favor`);
+  if (ch.materials > 0) parts.push(`${fp(ch.materials)} materials`);
+  if (ch.populace > 0) parts.push(`${ch.populace} more people`);
+  if (ch.archive > 0) parts.push(`${ch.archive} archived book${ch.archive === 1 ? '' : 's'}`);
+  return `This ending carries ${fp(legacy.carriedPrestige)} prestige into your next universe (it earned ${fp(legacy.prestigeEarned)})`
+    + (parts.length === 0 ? '.' : ` — a head start of ${parts.join(', ')}.`);
+}
+const endOverlay = el('end-overlay');
+function hideEndOverlay() {
+  if (!endOverlay) return;
+  endOverlay.setAttribute('hidden', '');
+  endOverlay.inert = true;
+  endOverlay.setAttribute('aria-hidden', 'true');
+}
+if (el('end-begin')) {
+  el('end-begin').addEventListener('click', () => {
+    hideEndOverlay();
+    weaveNewUniverse();
   });
 }
+if (el('end-review')) {
+  el('end-review').addEventListener('click', () => {
+    hideEndOverlay();
+  });
+}
+// The detail panel's inline Declare button (see paintActionCandidates'
+// zero-candidate branch for declare ascension).
+el('cell-detail').addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-ascend]')) fireAscension();
+});
 
 // Mage click delegation on university panel
 el('university-panel').addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-roster-toggle]')) { state.rosterAll = !state.rosterAll; paint(); return; }
   const row = ev.target.closest('.mage-click');
   if (!row) return;
   state.selectedMage = Number(row.dataset.handle);
@@ -1387,22 +1941,73 @@ el('university-panel').addEventListener('click', (ev) => {
 
 // Click-to-execute on candidate items in the detail panel
 el('cell-detail').addEventListener('click', async (ev) => {
+  if (ev.target.closest('[data-close-action]')) { closeAction(); return; }
+  if (ev.target.closest('[data-close-mage]')) { state.selectedMage = null; paint(); return; }
   const item = ev.target.closest('.cand-item');
-  if (!item || state.busy) return;
+  if (!item) return;
+  if (state.busy || held()) { busyToast(); return; }
   const detEl = el('cell-detail');
   const slot = Number(item.dataset.slot);
   const cands = detEl._liveCands;
   const aid = detEl._liveActionId;
   if (!cands || !cands[slot]) return;
+  const actionName = actionLabel(aid);
+  const candLabel = item.dataset.label ?? '';
+  // A dark action says why here, rather than sending a click the gate will
+  // refuse with one word.
+  if (!session.last().isLegal(aid)) {
+    showToast(`!${actionName} — not available: ${whyDenied(session.last(), session.content, aid).map((r) => r.text).join('; ') || 'the server refuses it this tick'}.`, 5000);
+    return;
+  }
+  if (aid === 14) {
+    const gate = portalWhy(session.last(), session.content).filter((b) => b.blocks);
+    if (gate.length > 0) {
+      showToast(`!${actionName} — not sent: ${gate.map((b) => b.text).join('; ')}. The price would be taken and nothing would open.`, 6000);
+      return;
+    }
+  }
+  // Changing tradition is the costliest act there is, and most of what it
+  // costs is not its price: say what it does before it is sent.
+  if (aid === 13) {
+    const f = session.last();
+    const toId = cands[slot]?.params?.[0];
+    const reading = traditionChangeReading(f, session.content, f.ruleset().traditionId, toId);
+    const confirmed = await confirmAct({
+      title: `Change your world’s tradition to ${candLabel || 'this tradition'}?`,
+      price: priceText(session.content, 13),
+      body: h('span', {}, h('b', {}, reading.risk), h('ul', { className: 'confirm-list' }, reading.lines.map((x) => h('li', {}, x)))),
+      note: `Not shown here: ${reading.gaps.join('; ')}.`,
+      denied: whyDenied(f, session.content, 13),
+    });
+    if (!confirmed) return;
+    if (state.busy || held()) { busyToast(); return; }
+  }
   state.busy = true;
   item.style.opacity = '0.5';
   try {
-    await session.submit(aid, cands[slot].params);
+    // For the parameterized actions (8–14) the gate takes the slot index, not
+    // the slot's raw params — submit the index, and the server resolves it
+    // against the tick it is admitted on. Sending the raw handle here is what
+    // made every candidate click reject `empty-slot` and look like a dead
+    // button. (doc-comment in session.js: "the parameter submitted is still
+    // the slot index".)
+    let expect;
+    try { expect = JSON.parse(item.dataset.expect ?? 'null'); } catch { expect = undefined; }
+    const payload = await session.submit(aid, [slot], Array.isArray(expect) ? expect : undefined);
+    if (payload && payload.admitted === false) {
+      showToast(`!${actionName} (${candLabel}) — refused: ${rejectionText(aid, payload.rejection)}.`, 5000);
+      item.style.opacity = '1';
+      state.busy = false;
+      return;
+    }
+    showToast(`${actionName}: ${candLabel}`);
+    watchEffect(aid, Array.isArray(expect) ? expect : cands[slot]?.params, candLabel);
+    noteAdmitted(aid, payload);
     refreshRuleset();
     state.selectedAction = null;
     paint();
   } catch (e) {
-    console.error('action failed', e);
+    submitFailed(e, actionName);
     item.style.opacity = '1';
   }
   state.busy = false;
@@ -1413,8 +2018,8 @@ function paintGrid() {
   const f = session.last();
   const knowledgeCells = f.knowledge();
   const hover = state.hoverAxis;
-  let liveCells = 0;
-  let totalNodes = 0;
+  // One census for the status line, the grid and the ending screen.
+  const census = cellCensus(f);
 
   // Update technique labels and form headers
   for (const [tid, label] of techLabels) {
@@ -1442,7 +2047,10 @@ function paintGrid() {
   for (const c of knowledgeCells) {
     const node = cellNodes.get(`${c.technique}-${c.form}`);
     if (!node) continue;
-    const permitted = godPermits(c.technique, c.form);
+    const cellId = session.content.cells[c.index]?.cellId;
+    // The server's answer (academy.permittedCells, edicts included) when the
+    // frame carries it; the two axis bits only when it does not.
+    const permitted = census.permittedSet ? census.permittedSet.has(cellId) : godPermits(c.technique, c.form);
 
     // Ghost preview: would this cell become permitted if the hovered axis were toggled?
     let ghost = false;
@@ -1455,20 +2063,36 @@ function paintGrid() {
 
     node.dataset.off = String(!permitted && !ghost);
     node.dataset.live = String(permitted && c.live);
+    // Knowledge in a forbidden cell is kept, not lost: it is drawn (dimmed) so
+    // the grid counts the same cells the ending screen does.
+    node.dataset.known = String(c.live);
     node.dataset.ghost = String(ghost);
     node.dataset.sel = String(state.selectedCell === `${c.technique}-${c.form}`);
     node.dataset.grantTarget = String(grantTargets.has(`${c.technique}-${c.form}`));
-    node.textContent = (permitted || ghost) ? (c.live ? String(c.nodesKnown) : '') : '';
-    node.title = `${c.technique} ${c.form}\n${permitted
-      ? (c.live ? `${c.nodesKnown} nodes, tier ${c.deepestTier}` : 'permitted, empty')
-      : ghost ? 'would be permitted' : 'forbidden'}`;
-    if (permitted && c.live) { liveCells++; totalNodes += c.nodesKnown; }
+    node.textContent = c.live ? String(c.nodesKnown) : '';
+    const name = vocab.cellName.get(cellId) ?? `${c.technique} ${c.form}`;
+    node.title = `${name}\n${permitted
+      ? (c.live ? `permitted · ${c.nodesKnown} node${c.nodesKnown === 1 ? '' : 's'} known, deepest tier ${c.deepestTier}` : 'permitted · nothing discovered here yet')
+      : ghost ? 'would be permitted'
+      : c.live ? `forbidden · ${c.nodesKnown} node${c.nodesKnown === 1 ? '' : 's'} still known here, but no new research` : 'forbidden'}`;
   }
 
   const nTech = Object.values(godRuleset.techniques).filter(Boolean).length;
   const nForm = Object.values(godRuleset.forms).filter(Boolean).length;
-  el('grid-info').innerHTML = `<b>${liveCells}</b> cells live, <b>${totalNodes}</b> nodes known. `
-    + `<b>${nTech}</b> techniques, <b>${nForm}</b> forms permitted.`;
+  const plural = (n, one, many) => `<b>${n}</b> ${n === 1 ? one : many}`;
+  el('grid-info').innerHTML =
+    (census.permitted === null ? '' : `${plural(census.permitted, 'cell permitted', 'cells permitted')} · `)
+    + `${plural(census.withDiscoveries, 'cell with discoveries', 'cells with discoveries')}`
+    + (census.withDiscoveriesPermitted !== null && census.withDiscoveriesPermitted !== census.withDiscoveries
+      ? ` (${census.withDiscoveriesPermitted} of them permitted)` : '')
+    + ` · ${plural(census.nodesKnown, 'node known', 'nodes known')}`
+    + ` · ${plural(nTech, 'technique', 'techniques')}, ${plural(nForm, 'form', 'forms')} permitted`
+    + `<div class="grid-legend">`
+    + `<span><i class="sw sw-off"></i>forbidden</span>`
+    + `<span><i class="sw sw-open"></i>permitted, nothing discovered yet</span>`
+    + `<span><i class="sw sw-live"></i>permitted, with discoveries (number = nodes known)</span>`
+    + `<span><i class="sw sw-kept"></i>forbidden, knowledge kept</span>`
+    + `</div>`;
 }
 
 // ================================================================ ACTIVITY FEED
@@ -1487,72 +2111,274 @@ function snapshotFrame(f) {
     library: inst.libraryDepth,
     grimoires: inst.grimoires,
     universities: inst.universities,
+    known: knownNodeSet(f.raw.ascension?.knownNodes),
+    // Living raiders, the server's count (`frame.portal`); absent on a slimmed
+    // history frame, and then compared with nothing.
+    raiders: typeof f.raw.portal?.raiders === 'number' ? f.raw.portal.raiders : null,
   };
+}
+
+/**
+ * The server's known-node bitset (`frame.ascension.knownNodes`, hex, bit = node
+ * id) as a Set, or `null` when the frame does not carry it.
+ */
+function knownNodeSet(hex) {
+  if (typeof hex !== 'string') return null;
+  const out = new Set();
+  for (let i = 0; i < hex.length; i += 1) {
+    const nibble = parseInt(hex[i], 16);
+    for (let b = 0; b < 4; b += 1) if (nibble & (1 << b)) out.add(i * 4 + b);
+  }
+  return out;
+}
+/** Every node any frame of this session has shown as known — what makes a return a rediscovery. */
+const everKnownNodes = new Set();
+
+const feedCellName = (i, c) => vocab.cellName.get(session.content.cells[i]?.cellId) ?? `${c.t} ${c.f}`;
+/**
+ * Adds an event to the feed, folding it into an earlier entry of the same
+ * kind and subject in the same year. Six "grimoire written" lines a year
+ * drowned the discoveries and deaths a player needs to see.
+ */
+function pushFeed({ tick, type, key = '', n = 1, dim = false, text }) {
+  const year = Math.floor(tick / 12);
+  const hit = feedLog.findLast((e) => e.type === type && e.key === key && Math.floor(e.tick / 12) === year);
+  if (hit) {
+    hit.n += n;
+    hit.tick = tick;
+    hit.text = text(hit.n);
+    hit.dim = dim;
+    // Move it to the end, so the feed stays in order of the latest event.
+    feedLog.splice(feedLog.indexOf(hit), 1);
+    feedLog.push(hit);
+  } else {
+    feedLog.push({ tick, type, key, n, dim, text: text(n) });
+  }
+  while (feedLog.length > FEED_MAX) feedLog.shift();
 }
 
 function diffAndLog(curr) {
   const snap = snapshotFrame(curr);
-  if (!prevSnapshot) { prevSnapshot = snap; return; }
+  if (!prevSnapshot) {
+    for (const id of snap.known ?? []) everKnownNodes.add(id);
+    prevSnapshot = snap;
+    return;
+  }
   const prev = prevSnapshot;
   const tick = snap.tick;
+  const s = (n, one, many) => (n === 1 ? one : many);
 
   // Knowledge discoveries
   for (let i = 0; i < snap.cells.length && i < prev.cells.length; i++) {
     const c = snap.cells[i], p = prev.cells[i];
+    const cellPermitted = godRuleset?.techniques?.[c.t] && godRuleset?.forms?.[c.f];
+    const name = feedCellName(i, c);
     if (c.n > p.n) {
-      feedLog.push({ tick, type: 'discovery', text: `New node in ${c.t} ${c.f}`, count: c.n - p.n });
+      pushFeed({ tick, type: 'discovery', key: name, n: c.n - p.n, dim: !cellPermitted,
+        text: (n) => `${n} new node${s(n, '', 's')} in ${name}` });
     }
-    if (c.n < p.n) {
-      feedLog.push({ tick, type: 'knowledge-loss', text: `Knowledge lost in ${c.t} ${c.f}` });
+    if (c.n < p.n && !(snap.known && prev.known)) {
+      pushFeed({ tick, type: 'knowledge-loss', key: name, n: p.n - c.n, dim: !cellPermitted,
+        text: (n) => `${n} node${s(n, '', 's')} lost in ${name}` });
     }
   }
+
+  // Per node, when the server publishes which nodes exist: a node whose last
+  // copy is gone is lost, and one that comes back after that is rediscovered.
+  // A per-cell count cannot show either when a loss and a gain share a cell.
+  if (snap.known && prev.known) {
+    const nodeName = (id) => {
+      const node = vocab.nodeById.get(id);
+      return node ? `${node.name} (${vocab.cellName.get(node.cellId) ?? 'unknown cell'}, tier ${node.tier})` : `node ${id}`;
+    };
+    for (const id of prev.known) {
+      if (!snap.known.has(id)) {
+        pushFeed({ tick, type: 'knowledge-loss', key: `node-${id}`, text: () => `Lost: ${nodeName(id)} — its last copy is gone` });
+      }
+    }
+    for (const id of snap.known) {
+      if (!prev.known.has(id) && everKnownNodes.has(id)) {
+        pushFeed({ tick, type: 'rediscovery', key: `node-${id}`, text: () => `Rediscovered: ${nodeName(id)}` });
+      }
+    }
+  }
+  for (const id of snap.known ?? []) everKnownNodes.add(id);
 
   // Population
   for (let i = 0; i < snap.species.length && i < prev.species.length; i++) {
     const c = snap.species[i], p = prev.species[i];
     if (c.living < p.living) {
-      feedLog.push({ tick, type: 'death', text: `${p.living - c.living} ${c.name} mage${p.living - c.living > 1 ? 's' : ''} died` });
+      pushFeed({ tick, type: 'death', key: c.name, n: p.living - c.living, text: (n) => `${n} ${c.name} mage${s(n, '', 's')} died` });
     }
     if (c.living > p.living) {
-      feedLog.push({ tick, type: 'birth', text: `${c.living - p.living} new ${c.name} mage${c.living - p.living > 1 ? 's' : ''}` });
+      pushFeed({ tick, type: 'birth', key: c.name, n: c.living - p.living, text: (n) => `${n} new ${c.name} mage${s(n, '', 's')}` });
     }
   }
 
-  // Library
   if (snap.library > prev.library) {
-    feedLog.push({ tick, type: 'library', text: `Library grew to ${snap.library} nodes` });
+    const total = snap.library;
+    pushFeed({ tick, type: 'library', n: snap.library - prev.library, text: (n) => `Library grew by ${n} node${s(n, '', 's')} (${total} shelved)` });
   }
-
-  // Grimoires
   if (snap.grimoires > prev.grimoires) {
-    feedLog.push({ tick, type: 'scribed', text: `Grimoire written (${snap.grimoires} total)` });
+    const total = snap.grimoires;
+    pushFeed({ tick, type: 'scribed', n: snap.grimoires - prev.grimoires, text: (n) => `${n} grimoire${s(n, '', 's')} written (${total} in all)` });
   }
-
-  // Universities
   if (snap.universities > prev.universities) {
-    feedLog.push({ tick, type: 'action', text: `University founded (${snap.universities} total)` });
+    const total = snap.universities;
+    pushFeed({ tick, type: 'action', n: snap.universities - prev.universities, text: (n) => `${n} universit${s(n, 'y', 'ies')} founded (${total} in all)` });
   }
-
-  // Trim
-  while (feedLog.length > FEED_MAX) feedLog.shift();
+  // A raider who dies leaves the role empty, and nothing else says so: a
+  // player who named one and later found "Your raiders (0)" read it as the
+  // naming not sticking (playtest round 3) — measured, the role held and the
+  // mages died. Said here, from the server's count of living raiders.
+  if (snap.raiders !== null && prev.raiders !== null && snap.raiders < prev.raiders) {
+    const left = snap.raiders;
+    pushFeed({ tick, type: 'death', key: 'raiders', n: prev.raiders - snap.raiders,
+      text: (n) => `${n} of your raiders ${n === 1 ? 'is' : 'are'} gone — ${left} living raider${left === 1 ? '' : 's'} left` });
+  }
+  settleWatches(curr);
   prevSnapshot = snap;
+}
+
+// ================================================================ DID THE LAW CHANGE?
+// A permit, forbid or edict the gate admits can still be refused when the month
+// resolves: the mask asks whether *some* axis is affordable, but the resolver
+// prices *this* one — its own recent changes raise its price (hysteresis), and
+// an act soon after another carries the unease surcharge. The resolver refuses
+// before charging, and the frame shows only that nothing changed. Playtest
+// round 4: "Permit Creo → Confirm" toasted "Permitted Creo" over a grid that
+// stayed at four cells. So the page says what the act did only once the ruleset
+// in a later frame shows it, and says plainly when it shows nothing.
+const lawWatches = [];
+function lawSig(f) {
+  const r = f.ruleset();
+  return JSON.stringify([
+    r.techniques.map((t) => t.permitted), r.forms.map((x) => x.permitted),
+    r.edicts.map((e) => (e.empty ? null : [e.kindName, e.cellId])),
+  ]);
+}
+function lawBefore() {
+  const f = session.last();
+  return { sig: lawSig(f), tick: f.clock().worldTick };
+}
+function watchLaw(before, verb, doneText) {
+  lawWatches.push({ ...before, verb, doneText });
+  settleLaw();
+}
+function settleLaw() {
+  if (lawWatches.length === 0) return;
+  const f = session.last();
+  const tick = f.clock().worldTick;
+  for (let i = lawWatches.length - 1; i >= 0; i -= 1) {
+    const w = lawWatches[i];
+    if (tick <= w.tick) continue; // the month it was submitted on has not resolved in a frame this page holds
+    lawWatches.splice(i, 1);
+    if (lawSig(f) !== w.sig) {
+      const lit = cellCensus(f).permitted;
+      const text = `${w.doneText}${typeof lit === 'number' ? ` — ${lit} cell${lit === 1 ? '' : 's'} now permitted` : ''}`;
+      showToast(text);
+      pushFeed({ tick, type: 'god', key: `law-${w.tick}-${w.verb}`, text: () => text });
+    } else {
+      const text = `${w.verb} did not take effect: the server accepted it, then refused it when the month resolved, and charged nothing. `
+        + 'Most likely its real price was more than your favor — each recent change to the same technique, form or cell raises its price, '
+        + 'and an act soon after another carries a surcharge; this page sees only the base price.';
+      showToast(`!${text}`, 6000);
+      pushFeed({ tick, type: 'god', key: `law-${w.tick}-${w.verb}`, text: () => text });
+    }
+  }
+  renderFeed();
+}
+
+// ================================================================ WHAT AN ACT DID
+// Bless, encourage research and assign role change nothing a player can see at
+// a glance, so each admitted one is followed for a month or a few and the feed
+// says what the frames then show (playtest round 3: "no effect afterwards").
+// Read only from published frames — the mage's own descriptor and her goal.
+const watches = [];
+const WATCH_TICKS = { 9: 1, 10: 1, 12: 3 };
+function mageIn(f, handle) { return namedMages(f).get(handle); }
+function cellOfNode(id) { return vocab.nodeById.get(id)?.cellId; }
+function researchersIn(f, cellId) {
+  let n = 0;
+  for (const m of namedMages(f).values()) if (m.goal && m.goal.targetNodeId && cellOfNode(m.goal.targetNodeId) === cellId) n += 1;
+  return n;
+}
+function watchEffect(aid, params, label) {
+  if (!(aid in WATCH_TICKS) || !Array.isArray(params)) return;
+  const f = session.last();
+  const tick = f.clock().worldTick;
+  const before = aid === 12 ? { n: researchersIn(f, params[0]) } : { m: mageIn(f, params[0]) };
+  watches.push({ aid, params, label, tick, before });
+}
+function settleWatches(f) {
+  const tick = f.clock().worldTick;
+  for (let i = watches.length - 1; i >= 0; i -= 1) {
+    const w = watches[i];
+    if (tick < w.tick + WATCH_TICKS[w.aid]) continue;
+    watches.splice(i, 1);
+    const pct = (m) => `${Math.round((100 * m.vigor) / Math.max(1, m.maxVigor))}%`;
+    let text;
+    if (w.aid === 9) {
+      const m = mageIn(f, w.params[0]);
+      text = m === undefined
+        ? `Blessed ${w.label} — she is no longer in the lists this page can see`
+        : `Blessed ${w.label}: vigor ${w.before.m ? `${pct(w.before.m)} → ` : ''}${pct(m)}; she is ${vocab.doing(m).replace(/^now /u, '')}`;
+    } else if (w.aid === 10) {
+      const m = mageIn(f, w.params[0]);
+      const want = vocab.roleName(w.params[1]);
+      text = m === undefined
+        ? `Named ${w.label} — she is no longer in the lists this page can see, so her new role cannot be confirmed`
+        : m.roleId === w.params[1]
+          ? `${w.label.replace(/ →.*$/u, '')} is now a ${want}; she is ${vocab.doing(m).replace(/^now /u, '')}`
+          : `${w.label.replace(/ →.*$/u, '')} is not a ${want}: her role reads ${vocab.roleName(m.roleId)}`;
+    } else {
+      const after = researchersIn(f, w.params[0]);
+      const live = (f.raw.encouraged ?? []).find(([cellId]) => cellId === w.params[0]);
+      text = `Encouraged research in ${w.label}: ${w.before.n} → ${after} visible mage${after === 1 ? '' : 's'} now working toward a node there`
+        + (live ? `; the encouragement lasts until year ${Math.floor(live[1] / 12)}` : '');
+    }
+    pushFeed({ tick, type: 'god', key: `${w.aid}-${w.tick}-${w.params.join(',')}`, text: () => text });
+  }
+}
+
+/**
+ * Brings the feed up to the newest frame, one frame at a time. On load this
+ * replays the whole spine the page was handed, so a reload keeps the history
+ * (the death that cost the canon is still there); afterwards it walks every
+ * frame a poll brought in, not just the last.
+ */
+let feedFrame = -1;
+function catchUpFeed() {
+  // paint() calls this first, so a throw here used to stop the whole repaint:
+  // the year counter froze while the server ran on, and act()'s finally passed
+  // the throw on to whichever panel had submitted. A frame the feed cannot
+  // read is logged and passed over; the feed is a commentary, not the clock.
+  for (let i = feedFrame + 1; i < session.frameCount; i += 1) {
+    try {
+      diffAndLog(session.frame(i));
+    } catch (e) {
+      console.error(`feed: frame ${i} could not be read`, e);
+    }
+  }
+  feedFrame = session.frameCount - 1;
 }
 
 const FEED_ICONS = {
   discovery: '✦', death: '†', birth: '↑', library: '📖',
-  scribed: '✎', 'knowledge-loss': '✕', action: '⚡',
+  scribed: '✎', 'knowledge-loss': '✕', rediscovery: '↺', action: '⚡', raid: '⚔', 'raid-in': '⚠', god: '☉',
 };
+const escapeFeed = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 
 function renderFeed() {
   const feedEl = el('activity-feed');
   const entries = feedLog.slice(-30);
   let html = '<div class="feed-head">Activity</div>';
   if (entries.length === 0) {
-    html += '<div style="font:italic 10px var(--serif);color:var(--faint);padding:.3rem 0">Advance time to see your civilization grow.</div>';
+    html += '<div style="font:italic 10px var(--serif);color:var(--faint);padding:.3rem 0">Nothing has happened yet. Discoveries, deaths, births and books appear here as the months pass.</div>';
   } else {
     for (const e of entries) {
-      const yr = Math.floor(e.tick / 12) + 1;
-      html += `<div class="feed-entry fe-${e.type}"><span class="fe-icon">${FEED_ICONS[e.type] || '·'}</span>${e.text}<span class="fe-tick">yr ${yr}</span></div>`;
+      const yr = Math.floor(e.tick / 12); // the topbar's year, so the two agree
+      html += `<div class="feed-entry fe-${e.type}"${e.dim ? ' style="opacity:0.35"' : ''}><span class="fe-icon">${FEED_ICONS[e.type] || '·'}</span>${escapeFeed(e.text)}<span class="fe-tick">yr ${yr}</span></div>`;
     }
   }
   feedEl.innerHTML = html;
@@ -1565,41 +2391,65 @@ function paint() {
   const clock = f.clock();
 
   // Activity feed — diff this frame against the previous
-  diffAndLog(f);
+  catchUpFeed();
+  settleLaw();
   renderFeed();
+  document.body.classList.toggle('edict-picking', state.edictPick === true);
 
   // Topbar
-  el('tick-val').textContent = String(clock.worldTick);
-  el('tick-max').textContent = String(session.provenance?.tickCap ?? '∞');
-  el('status-badge').textContent = clock.engaged ? 'engagement' : (isLive ? 'LIVE' : f.status());
+  const tick12 = Math.floor(clock.worldTick / 12);
+  el('tick-val').textContent = String(tick12);
+  el('tick-val').title = `year ${tick12} (tick ${clock.worldTick}) — 12 ticks = 1 year`;
+  paintStatusBadge(clock, f);
+  el('pace-note').textContent = `the world runs on the server — ${paceText()}, whether or not you are watching`;
+  // The guide states the measured pace too, not a default this server may not run at.
+  const measured = paceText();
+  if (measured !== 'speed being measured') for (const g of document.querySelectorAll('.guide-pace')) g.textContent = `${measured.replace(/ \(measured\)$/u, '')}, as measured on this server`;
+  // The tradition the universe was founded with (or changed to), by name.
+  const tradId = f.ruleset().traditionId;
+  const trad = session.content.traditions?.find((t) => t.traditionId === tradId);
+  el('tradition-label').textContent = trad ? trad.name : '';
+  el('tradition-label').title = trad ? `Your tradition: ${trad.name} — how your mages hold and use what they know.` : '';
+  checkEnd(f);
 
   // Resources
   const r = f.resources();
-  const resBar = (k, v, max) =>
-    `<div class="res-row"><span class="k">${k}</span>`
+  // Two places under 1: carried prestige is often a fraction, and "0.0" over
+  // a carried 0.04 read as the carry-over never arriving (playtest round 4).
+  const resBar = (k, v, max, title = '') =>
+    `<div class="res-row"${title ? ` title="${escapeFeed(title)}"` : ''}><span class="k">${k}</span>`
     + `<span class="res-track"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></span>`
-    + `<span class="v">${v.toFixed(v < 10 ? 1 : 0)}</span></div>`;
+    + `<span class="v">${v.toFixed(v > 0 && v < 1 ? 2 : v < 10 ? 1 : 0)}</span></div>`;
   el('resources').innerHTML =
     resBar('favor', r.favor, peak.favor)
     + resBar('worship', r.worship, Math.max(1, peak.favor / 10))
     + resBar('matl', r.materials, 3200)
     + `<div class="res-row"><span class="k">tier</span><span></span><span class="v">${r.worshipTier}</span></div>`
-    + resBar('prestige', r.prestige, 20);
+    + resBar('prestige', r.prestige, 20, 'Prestige carried in from the universe you left. It is set when a universe begins and does not change during it.');
 
   // Institutions — painted by paintGodPanel into the right sidebar
 
   // Toggle button states
+  // Each toggle states what clicking it would cost, before the click.
   for (const btn of techTogglesEl.children) {
-    btn.dataset.on = String(godRuleset.techniques[btn.dataset.tid]);
-    btn.title = godRuleset.techniques[btn.dataset.tid]
-      ? `Forbid ${btn.textContent.trim().split(/\s/)[0]}`
-      : `Permit ${btn.textContent.trim().split(/\s/)[0]}`;
+    const t = techniques.find((x) => x.id === btn.dataset.tid);
+    const on = godRuleset.techniques[t.id];
+    btn.dataset.on = String(on);
+    btn.title = axisTitle('technique', t);
+    btn.querySelector('.axis-price').textContent = String(priceOf(session.content, axisActionId('technique', on)).favor);
   }
   for (const btn of formTogglesEl.children) {
-    const fid = btn.dataset.fid;
-    btn.dataset.on = String(godRuleset.forms[fid]);
-    btn.style.color = godRuleset.forms[fid] ? `var(--${fid})` : '';
+    const fm = forms.find((x) => x.id === btn.dataset.fid);
+    const on = godRuleset.forms[fm.id];
+    btn.dataset.on = String(on);
+    btn.title = axisTitle('form', fm);
+    btn.querySelector('.axis-price').textContent = String(priceOf(session.content, axisActionId('form', on)).favor);
   }
+  for (const [tid, label] of techLabels) label.title = axisTitle('technique', techniques.find((x) => x.id === tid));
+  for (const [fid, header] of formHeaders) header.title = axisTitle('form', forms.find((x) => x.id === fid));
+
+  // Held after a "one action per tick" refusal, until the next frame lands.
+  document.body.classList.toggle('held', held());
 
   // Grid cells — use godRuleset, not session ruleset
   paintGrid();
@@ -1608,6 +2458,8 @@ function paint() {
   const knowledgeCells = f.knowledge();
   const rules = f.ruleset();
   paintCellDetail(f, knowledgeCells, rules);
+  paintCellEdicts(f);
+  paintAscension(el('ascension-panel'), f, session.content, true);
 
   // Population
   const buckets = f.mageBuckets();
@@ -1645,6 +2497,23 @@ function paint() {
   if (state.tab === 'knowledge') renderKnowledge(f);
   if (state.tab === 'world') renderWorld(f);
   if (state.tab === 'console') renderConsole(f);
+  if (state.tab === 'raids') raids?.paint();
+}
+
+// The edict verbs for the selected cell, beside its detail (god-panels.js).
+// Rebuilt only when what they show changes, so a button is never replaced
+// between press and release.
+function paintCellEdicts(f) {
+  const host = el('cell-edicts');
+  const cell = state.selectedCell && state.selectedMage == null && state.selectedAction == null
+    ? session.content.cells.find((c) => `${c.technique}-${c.form}` === state.selectedCell)
+    : undefined;
+  if (!cell) { host.hidden = true; host.dataset.sig = ''; return; }
+  const { sig, node } = edictControls(f, session.content, cell.cellId, { act, isBusy: () => state.busy });
+  host.hidden = false;
+  if (host.dataset.sig === sig) return;
+  host.dataset.sig = sig;
+  host.replaceChildren(node);
 }
 
 // ================================================================ CELL DETAIL
@@ -1664,7 +2533,13 @@ function paintCellDetail(f, knowledgeCells, rules) {
   }
 
   if (!state.selectedCell) {
-    detEl.innerHTML = '<span class="hint">Select a cell on the grid</span>';
+    detEl.innerHTML = state.edictPick
+      ? '<div class="edict-pick" role="status"><div class="cell-name">Choose a cell for your edict</div>'
+        + '<p>Click a cell on the grid. A <b>forbidden</b> (hatched) cell offers a <em>dispensation</em> that opens just that cell; '
+        + 'a <b>permitted</b> cell offers an <em>interdiction</em> that closes just it. The edict button appears below the cell’s detail.</p>'
+        + '<button type="button" class="detail-close" data-cancel-pick="1">cancel</button></div>'
+      : '<span class="hint">Click any cell on the grid for its detail and its edicts (open or close just that cell)</span>';
+    detEl.querySelector('[data-cancel-pick]')?.addEventListener('click', () => { state.edictPick = false; paint(); });
     return;
   }
   const [tid, fid] = state.selectedCell.split('-');
@@ -1676,12 +2551,15 @@ function paintCellDetail(f, knowledgeCells, rules) {
   const kc = knowledgeCells.find((c) => c.technique === tid && c.form === fid);
   const techOn = godRuleset.techniques[tid];
   const formOn = godRuleset.forms[fid];
-  const enabled = techOn && formOn;
+  const permittedSet = cellCensus(f).permittedSet;
+  const enabled = permittedSet ? permittedSet.has(cell?.cellId) : techOn && formOn;
 
   const edict = rules.edicts.find((e) => !e.empty && e.cell
     && e.cell.technique === tid && e.cell.form === fid);
-  const on = edict ? (edict.kindName === 'dispensation') : enabled;
-  const classical = cell?.classical?.length ? cell.classical.join(', ') : '';
+  const on = enabled;
+  const classical = (cell?.classicalLabels ?? cell?.classical ?? []).length
+    ? (cell.classicalLabels ?? cell.classical).join(', ')
+    : '';
 
   let reason = '';
   if (edict) reason = edict.kindName;
@@ -1698,13 +2576,27 @@ function paintCellDetail(f, knowledgeCells, rules) {
   const knownCount = kc?.nodesKnown ?? 0;
 
   let nodeListHtml = '';
+  const portalNow = portalStanding(f, session.content);
   if (cellNodes_.length > 0) {
     nodeListHtml = '<div style="display:flex;flex-direction:column;gap:2px;margin-top:.4rem">';
     for (const n of cellNodes_) {
-      const known = n.tier <= (kc?.deepestTier ?? 0) && knownCount > 0;
+      // Where this node lives, from the academy sidecar (minds and shelves of
+      // college mages). Without it, fall back to the cell's deepest tier.
+      const where = nodeHolders(f, n.nodeId);
+      const listed = where.minds.length + where.shelves.length;
+      const known = where.visible ? listed > 0 : n.tier <= (kc?.deepestTier ?? 0) && knownCount > 0;
+      // A portal node says how many minds hold it and how many of them at the
+      // mastery the portal gate needs — the server's count, every mind.
+      const portalHeld = portalNow?.ofNode(n.nodeId) ?? null;
+      const whereText = portalHeld !== null && portalHeld.held > 0
+        ? `${portalHeld.held} mind${portalHeld.held === 1 ? '' : 's'} · ${portalHeld.usable} usable (≥${portalNow.needPct}%)`
+        : !where.visible || listed === 0 ? ''
+        : [where.minds.length ? `${where.minds.length} mind${where.minds.length === 1 ? '' : 's'}` : '',
+           where.shelves.length ? `${where.shelves.reduce((a, x) => a + x.copies, 0)} on library shelves` : ''].filter(Boolean).join(' · ');
       nodeListHtml += `<div style="padding:.2rem .4rem;border:1px solid ${known ? 'color-mix(in srgb, var(--god) 30%, var(--edge))' : 'var(--edge)'};border-radius:3px;background:${known ? 'color-mix(in srgb, var(--god) 6%, var(--plate))' : 'var(--plate)'};font:10px var(--mono)">
         <span style="display:inline-block;font:700 8px var(--mono);padding:1px 4px;border-radius:2px;background:${known ? 'var(--god)' : 'var(--sunk)'};color:${known ? 'var(--ground)' : 'var(--faint)'};margin-right:.3rem">T${n.tier}</span>
         <span style="font:italic 11px var(--serif);color:${known ? 'var(--ink)' : 'var(--faint)'}">${n.name}</span>
+        ${whereText ? `<span style="float:right;font:9px var(--mono);color:var(--soft)" title="Held by college mages (minds) and college libraries. Mages outside a college and loose grimoires are not listed here.">${whereText}</span>` : ''}
       </div>`;
     }
     nodeListHtml += '</div>';
@@ -1716,190 +2608,379 @@ function paintCellDetail(f, knowledgeCells, rules) {
     + `<span class="cell-verdict" data-on="${on}">${on ? 'PERMITTED' : 'FORBIDDEN'} — ${reason}</span>`
     + (kc && kc.live
       ? `<div class="cell-knowledge">${kc.nodesKnown} of ${cellNodes_.length} nodes known, deepest tier ${kc.deepestTier}</div>`
-      : `<div class="cell-knowledge">${enabled ? `${cellNodes_.length} nodes available, none yet known` : 'Cell not enabled'}</div>`)
+      : `<div class="cell-knowledge">${enabled ? `Permitted — ${cellNodes_.length} nodes to discover, none known yet` : 'Forbidden — nothing known here'}</div>`)
+    + (kc && kc.live && !enabled ? `<div class="cell-knowledge" style="color:var(--warn)">Forbidden: what is known here is kept, but no new research happens.</div>` : '')
     + nodeListHtml;
 }
 
-function paintMageDossier(f, detEl, handle) {
-  const cd = f.raw.candidateDetail || {};
-  const mage = cd.mages?.[String(handle)];
-  if (!mage) { detEl.innerHTML = '<span class="hint">Mage not found</span>'; return; }
+// What each published role means, keyed by the role's published name
+// (content.mageRoles) — words for a name, not a table of ids.
+const ROLE_GLOSS = {
+  researcher: 'pushes into knowledge nobody she can learn from holds',
+  warden: 'stands guard against raids on this universe',
+  professor: 'teaches what she knows to students at her college',
+  raider: 'goes through portals on raids',
+  student: 'learns from the professors at her college',
+  populace: 'is not a scholar — she puts what she knows to work',
+};
 
-  const speciesNames = session.content.species.map(s => s.name);
-  const roleNames = ['researcher', 'warden', 'professor', 'raider'];
-  const sp = speciesNames[mage.speciesId] || 'unknown';
-  const age = Math.floor(mage.ageTicks / 12);
-  const role = roleNames[mage.roleId] || 'citizen';
-  const lifespans = [80, 700, 250, 1500, 350, 60]; // human, elf, dwarf, draconic, gnome, orc — but session order differs
-  const goalNames = ['idle', 'research', 'teach', 'scribe', 'affiliate', 'wander', 'cast', 'guard', 'serve'];
+function paintMageDossier(f, detEl, handle) {
+  const m = namedMages(f).get(handle);
+  const esc = escapeFeed;
+  const close = `<button type="button" class="detail-close" data-close-mage="1" title="Close">close ✕</button>`;
+  if (!m) {
+    detEl.innerHTML = `<div style="display:flex;justify-content:space-between"><span class="hint">This mage is not in this month's records — she may have died, or left every list the server publishes.</span>${close}</div>`;
+    return;
+  }
+  const role = vocab.roleName(m.roleId);
+  const species = vocab.speciesName.get(m.speciesId) ?? 'unknown species';
 
   // Personality as bars (0–2048 range, 1024 is neutral)
-  const pBar = (label, val) => {
-    const pct = (val / 2048) * 100;
+  const pBar = (label, val, max = 2048) => {
+    const pct = Math.max(0, Math.min(100, (val / max) * 100));
     return `<div style="display:flex;align-items:center;gap:.3rem;font:9px var(--mono);margin-bottom:2px">
       <span style="width:4rem;color:var(--faint)">${label}</span>
       <div style="flex:1;height:4px;border-radius:2px;background:var(--sunk);position:relative">
         <div style="position:absolute;inset:0 ${100-pct}% 0 0;background:var(--god);border-radius:2px;opacity:.6"></div>
-        <div style="position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:var(--edge)"></div>
+        ${max === 2048 ? '<div style="position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:var(--edge)"></div>' : ''}
       </div>
-      <span style="width:2rem;text-align:right;color:var(--soft)">${val}</span>
     </div>`;
   };
 
-  const goal = mage.goal;
-  const goalName = goalNames[goal?.goalId] || `goal-${goal?.goalId}`;
-  const targetNode = goal?.targetNodeId != null
-    ? (session.content.nodes.find(n => n.nodeId === goal.targetNodeId)?.id || `node-${goal.targetNodeId}`)
-    : '';
-  const adoptedAge = goal?.adoptedTick != null ? Math.floor(goal.adoptedTick / 12) : '?';
+  // What she holds, by name — only her college's roster lists it.
+  const acad = f.academy();
+  let heldIds = null;
+  for (const h of acad?.handles ?? []) {
+    const entry = acad.university(h)?.roster?.find((r) => r.handle === handle);
+    if (entry) heldIds = entry.nodeIds;
+  }
+  const nodeName = (id) => vocab.nodeName(id);
+  const known = heldIds === null
+    ? `<div style="font:italic 10px var(--serif);color:var(--faint)">She knows ${m.nodesKnown} node${m.nodesKnown === 1 ? '' : 's'}${m.nodesKnown ? `, to tier ${m.deepestTier}` : ''}. Which ones is published only for mages who belong to a college.</div>`
+    : heldIds.length === 0
+      ? `<div style="font:italic 10px var(--serif);color:var(--faint)">She knows nothing yet.</div>`
+      : `<div style="font:10px/1.5 var(--sans);color:var(--ink)">${heldIds.map((id) => esc(nodeName(id))).join(' · ')}</div>`;
+
+  const goal = m.goal;
+  const since = goal?.adoptedTick != null ? `since year ${Math.floor(goal.adoptedTick / 12)}` : '';
+  const why = goal === undefined
+    ? 'She has not settled on anything yet.'
+    : `She is ${esc(vocab.doing(m).replace(/^now /u, ''))}${since ? `, ${since}` : ''}. As a ${esc(role)} she ${esc(ROLE_GLOSS[role] ?? 'has no description for her role')}; her temper is ${vocab.temper(m)}.`;
 
   detEl.innerHTML =
-    `<div class="cell-name">${sp} ${role}</div>`
-    + `<div class="cell-classical">${age} years old · knows ${mage.nodesKnown} nodes · deepest tier ${mage.deepestTier}</div>`
-    + `<div style="margin:.5rem 0"><div class="econ-section-label">personality</div>`
-    + pBar('curiosity', mage.curiosity)
-    + pBar('ambition', mage.ambition)
-    + pBar('caution', mage.caution)
-    + pBar('vigor', mage.vigor)
+    `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:.5rem"><div class="cell-name">${esc(species)} ${esc(role)}</div>${close}</div>`
+    + `<div class="cell-classical">${esc(vocab.age(m.ageTicks))} old · ${esc(vocab.where(m))} · ${esc(vocab.knows(m))}</div>`
+    + `<div class="econ-section-label">what she is doing, and why</div>`
+    + `<div style="font:11px/1.5 var(--sans);color:var(--ink);padding:.1rem 0 .3rem">${why}</div>`
+    + `<div class="econ-section-label">what she knows</div>`
+    + known
+    + `<div style="margin:.5rem 0"><div class="econ-section-label">temperament</div>`
+    + pBar('curiosity', m.curiosity)
+    + pBar('ambition', m.ambition)
+    + pBar('caution', m.caution)
+    + pBar('vigor', m.vigor, Math.max(1, m.maxVigor))
     + `</div>`
-    + `<div class="econ-section-label">current goal</div>`
-    + `<div style="font:11px var(--mono);color:var(--ink);padding:.2rem 0">${goalName}${targetNode ? ` → ${targetNode}` : ''}</div>`
-    + `<div style="font:9px var(--mono);color:var(--faint)">adopted year ${adoptedAge} · score ${goal?.score ?? '?'}</div>`;
+    + `<div style="font:italic 9px var(--serif);color:var(--faint)">Mages in this world have no names, and how long she has left is not something you can see.</div>`;
+}
+
+/**
+ * Where action 16's candidate species comes from: the lowest portal seat whose
+ * universe holds it, as `{ seat, name }`, or `null` (no seats, or the raids
+ * panel has not read them yet). A candidate's parameter is the species id.
+ */
+function inviteSourceOf(speciesId) {
+  if (!Number.isInteger(speciesId) || !raids?.invitation) return null;
+  return raids.invitation().sourceOf(speciesId);
+}
+
+/**
+ * Why action 16 offers nobody. A second species arrives only through a portal,
+ * from a universe that holds it (the author's rule of 2026-10-08), so the first
+ * question is whether any reachable universe holds a species you lack.
+ */
+function inviteEmptyReason(f) {
+  const inv = raids?.invitation?.();
+  if (inv?.loaded) {
+    if (inv.seatCount === 0) {
+      return 'You have no portal seats, so no universe you can reach holds another species — and a second people can only arrive through a portal.';
+    }
+    const resident = new Set(f.mageBuckets().filter((b) => b.living > 0).map((b) => session.content.species?.[b.species]?.speciesId));
+    if (!inv.held.some((id) => !resident.has(id))) {
+      return 'No universe you can reach holds another species. A scholar comes only through a portal, from a bubble-mate whose universe has her people.';
+    }
+  }
+  return 'A bubble-mate holds a species you lack, but inviting a scholar also needs a living mage who holds portal magic in a permitted cell, and the favor to pay.';
 }
 
 function paintActionCandidates(f, detEl) {
   const aid = state.selectedAction;
   const action = GOD_COSTS.find(a => a.id === aid);
-  const cd = f.raw.candidateDetail || {};
-  const cands = f.raw.candidates?.[String(aid)] || [];
-  const byAction = cd.byAction?.[String(aid)] || [];
-  const mages = cd.mages || {};
-  const unis = cd.universities || {};
-  const speciesNames = session.content.species.map(s => s.name);
-  const roleNames = ['researcher', 'warden', 'professor', 'raider'];
-  const nodeIndex = Object.fromEntries((session.content.nodes || []).map(n => [n.nodeIndex ?? n.id, n]));
+  // An ended universe takes no action: its last frame still lists targets,
+  // but the server refuses every submit, so offer none.
+  const cands = f.status() === 'running' ? (f.raw.candidates?.[String(aid)] || []) : [];
+  const view = f.candidateDetails();
 
   // Store candidates for click-to-execute
   detEl._liveCands = cands;
   detEl._liveActionId = aid;
 
-  let html = `<div class="cell-name">${action?.name || `Action ${aid}`}</div>`;
-  html += `<div class="cell-knowledge">${cands.length} candidate${cands.length !== 1 ? 's' : ''} · costs ${action?.cost?.toLocaleString() || '?'} favor</div>`;
-  html += `<div style="font:9px var(--mono);color:var(--god);margin-bottom:.3rem">Click a candidate to execute</div>`;
+  const esc = escapeFeed;
+  let html = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:.5rem">`
+    + `<div class="cell-name">${esc(action?.name || 'God action')}</div>`
+    + `<button type="button" class="detail-close" data-close-action="1" title="Close this action">close ✕</button></div>`;
+  html += `<div class="cell-knowledge">${cands.length} target${cands.length !== 1 ? 's' : ''} · costs ${esc(priceText(session.content, aid))}`
+    + `${CONSTITUTIONAL.has(aid) ? ' (base price; + surcharge if soon after another constitutional act)' : ''}</div>`;
+  // The portal gate's own refusal, which a lit mask does not rule out: a mask
+  // that does not ask about mastery would take the price and open nothing.
+  const gateBlocks = aid === 14 ? portalWhy(f, session.content).filter((b) => b.blocks) : [];
+  const gateAdvice = aid === 14 ? portalWhy(f, session.content).filter((b) => !b.blocks) : [];
+  for (const b of [...gateBlocks, ...gateAdvice]) {
+    html += `<div class="portal-why" style="font:10px/1.4 var(--sans);color:${b.blocks ? 'var(--warn)' : 'var(--soft)'};margin:.2rem 0" title="read from ${esc(b.source)}">${esc(b.text.replace(/^./u, (c) => c.toUpperCase()))}.</div>`;
+  }
+  if (cands.length > 0) {
+    // Playtest round 4: after clicking an action, the player could not tell
+    // that the next step was choosing a target. Said as a heading, every time.
+    const ready = f.isLegal(aid) && gateBlocks.length === 0;
+    html += `<h3 class="choose-target${ready ? '' : ' blocked'}" tabindex="-1">${ready ? `Choose a target (${cands.length})` : 'Targets — not available this tick, see why above'}</h3>`
+      + `<div class="choose-target-sub">${ready ? 'Click one of the rows below to do it.' : 'The list is shown so you can see who it would reach.'}</div>`;
+  }
 
-  if (byAction.length > 0) {
+  if (cands.length > 0) {
+    // Every row through the one vocabulary (session.js candidateNamer): species
+    // by content id, roles and goals by their published names, nodes and cells
+    // by name. Never a raw id or a JSON blob.
     html += '<div style="display:flex;flex-direction:column;gap:3px;margin-top:.4rem">';
-    for (let ci = 0; ci < Math.min(byAction.length, 20); ci++) {
-      const c = byAction[ci];
-      const mage = mages[String(c.handle)];
-      const sp = mage ? (speciesNames[mage.speciesId] || `species${mage.speciesId}`) : '';
-      const age = mage ? Math.floor(mage.ageTicks / 12) : 0;
-      const role = mage ? (roleNames[mage.roleId] || '') : '';
-      const slotAttr = `class="cand-item" data-slot="${ci}" style="cursor:pointer;`;
-
-      if (c.kind === 'mage-node') {
-        const node = nodeIndex[c.nodeId] || session.content.nodes?.[c.nodeId];
-        const nodeName = node?.id || `node-${c.nodeId}`;
-        html += `<div ${slotAttr}padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
-          <div style="color:var(--god)">${nodeName}</div>
-          <div style="color:var(--faint)">${sp} ${role}, ${age}y</div>
-        </div>`;
-      } else if (c.kind === 'mage') {
-        html += `<div ${slotAttr}padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
-          <div style="color:var(--ink)">${sp} ${role}</div>
-          <div style="color:var(--faint)">${age}y · knows ${mage?.nodesKnown ?? '?'} · tier ${mage?.deepestTier ?? '?'}</div>
-        </div>`;
-      } else if (c.kind === 'mage-role') {
-        const toRole = roleNames[c.toRoleId] || `role-${c.toRoleId}`;
-        html += `<div ${slotAttr}padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
-          <div style="color:var(--ink)">${sp} ${role} <span style="color:var(--god)">→ ${toRole}</span></div>
-          <div style="color:var(--faint)">${age}y · knows ${mage?.nodesKnown ?? '?'}</div>
-        </div>`;
-      } else if (c.kind === 'cell') {
-        const cellId = c.cellId ?? c.cell;
-        const cellObj = session.content.cells.find(cl => cl.cellId === cellId);
-        const cellName = cellObj ? `${cellObj.technique} ${cellObj.form}` : `cell-${cellId}`;
-        html += `<div ${slotAttr}padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
-          <div style="color:var(--god)">${cellName}</div>
-        </div>`;
-      } else if (c.kind === 'tradition') {
-        const tradNames = session.content.traditions?.map(t => t.name) || [];
-        html += `<div ${slotAttr}padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
-          <div style="color:var(--warn)">${tradNames[c.traditionId] || c.traditionId}</div>
-        </div>`;
-      } else if (c.kind === 'university' || c.kind === 'found-university') {
-        const uni = unis[String(c.handle)];
-        html += `<div ${slotAttr}padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
-          <div style="color:var(--ink)">${c.kind === 'found-university' ? 'Found new university' : `University (${uni?.capacity ?? '?'} seats)`}</div>
-        </div>`;
-      } else {
-        html += `<div ${slotAttr}padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono);color:var(--soft)">${c.kind}: ${JSON.stringify(c).slice(0, 80)}</div>`;
+    const shown = Math.min(cands.length, 20);
+    // Shown in a stable order — by the candidate's own params (a cell, a mage,
+    // a seat) — not in the server's ranking, which moves as the world does: a
+    // list that re-ranked after one "encourage research" put a different cell
+    // under the player's next click. The server's slot index still rides on
+    // each row, and the params go with the submit as `expect`, so the lobby
+    // re-finds the slot at admission if the list moved in between.
+    const byParams = (a, b) => {
+      const pa = cands[a]?.params ?? [];
+      const pb = cands[b]?.params ?? [];
+      for (let k = 0; k < Math.max(pa.length, pb.length); k += 1) {
+        if ((pa[k] ?? -1) !== (pb[k] ?? -1)) return (pa[k] ?? -1) - (pb[k] ?? -1);
       }
+      return a - b;
+    };
+    const order = Array.from({ length: shown }, (_, i) => i).sort(byParams);
+    for (const ci of order) {
+      const named = namer(view, aid, ci, cands[ci]?.params ?? []);
+      const head = named?.head ?? `target ${ci + 1}`;
+      let sub = named?.sub ?? '';
+      // A scholar comes from a universe that holds her species (the author's
+      // rule of 2026-10-08), so say which one. Headless servers have no seats
+      // and the line is left off.
+      if (aid === 16) {
+        const from = inviteSourceOf(cands[ci]?.params?.[0]);
+        if (from) sub = `from ${from.name}, seat ${from.seat}`;
+      }
+      html += `<div class="cand-item" data-slot="${ci}" data-expect="${esc(JSON.stringify(cands[ci]?.params ?? []))}" data-label="${esc(head)}" style="cursor:pointer;padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
+        <div style="color:var(--ink)">${esc(head)}</div>
+        ${sub ? `<div style="color:var(--faint)">${esc(sub)}</div>` : ''}
+      </div>`;
     }
-    if (byAction.length > 20) html += `<div style="font:9px var(--mono);color:var(--faint)">…and ${byAction.length - 20} more</div>`;
+    if (cands.length > shown) html += `<div style="font:9px var(--mono);color:var(--faint)">…and ${cands.length - shown} more</div>`;
+    const missing = namer.missing(view, aid);
+    if (missing) html += `<div style="font:italic 10px var(--serif);color:var(--faint);margin-top:.2rem">${esc(missing)}</div>`;
     html += '</div>';
-  } else if (cands.length > 0) {
-    // For actions without byAction detail, try to resolve mage handles directly
-    const mageActions = new Set([9, 10]); // bless, assign role
-    if (mageActions.has(aid) && Object.keys(mages).length > 0) {
-      html += '<div style="display:flex;flex-direction:column;gap:3px;margin-top:.4rem">';
-      let rendered = 0;
-      for (let ci = 0; ci < cands.length && rendered < 20; ci++) {
-        const c = cands[ci];
-        const handle = c.params?.[0];
-        if (!handle) continue;
-        const mage = mages[String(handle)];
-        if (!mage) continue;
-        const sp = speciesNames[mage.speciesId] || 'populace';
-        const age = Math.floor(mage.ageTicks / 12);
-        const role = roleNames[mage.roleId] || 'citizen';
-        const roleTarget = aid === 10 && c.params?.[1] != null ? ` → ${roleNames[c.params[1]] || 'role ' + c.params[1]}` : '';
-        html += `<div class="cand-item" data-slot="${ci}" style="cursor:pointer;padding:.25rem .4rem;border:1px solid var(--edge);border-radius:3px;background:var(--plate);font:10px var(--mono)">
-          <div style="color:var(--ink)">${sp} ${role}${roleTarget}</div>
-          <div style="color:var(--faint)">${age}y · knows ${mage.nodesKnown ?? '?'} · tier ${mage.deepestTier ?? '?'}</div>
-        </div>`;
-        rendered++;
-      }
-      if (cands.length > 20) html += `<div style="font:9px var(--mono);color:var(--faint)">…and ${cands.length - 20} more</div>`;
-      html += '</div>';
-    } else {
-      html += `<div style="font:10px var(--mono);color:var(--faint);margin-top:.3rem">${cands.length} targets available</div>`;
+  } else {
+    // Nothing to point at this tick. Say so, and say what usually unblocks it —
+    // "0 candidates" next to "click a candidate" is the exact moment a player
+    // decides the buttons do nothing.
+    const ascension = aid === 15;
+    const over = f.status() !== 'running';
+    const why = over
+      ? 'This universe is over — nothing can be done in it now. Weave a new universe to play again.'
+      : ascension
+      ? null
+      : aid === 8
+      ? `${(foundingWhy(f)?.text ?? 'founding knowledge only plants the first node of a school, and none in a permitted cell is unknown in your world (or your founding grants are spent)').replace(/^./u, (c) => c.toUpperCase())}.`
+      : aid === 11
+      ? 'No university is ready to be funded — one must be founded (or the run restarted with one).'
+      : aid === 12
+      ? 'No researchable cells this tick — permit more techniques or forms, or wait for mages to exist.'
+      : aid === 9 || aid === 10
+      ? 'No mages to act on yet — they are born as the run warms.'
+      : aid === 13
+      ? `The tradition may not be changed this tick — usually the cost is beyond reach (${priceText(session.content, 13)}).`
+      : aid === 16
+      ? inviteEmptyReason(f)
+      : 'Nothing is available for this action this month. The server keeps time — wait for the world to move on, or look at another glowing action.';
+    const m = f.actions().find((a) => a.id === aid);
+    const ascensionLegal = ascension && m && m.legal;
+    const hint = ascension && !over
+      ? ascensionLegal
+        ? 'The path is open and the moment is now — press Declare, or its button on the left.'
+        : 'Not yet: the world has not qualified. Mastery needs worship tier 4, two completed universities, and 13 permitted cells whose deepest node a living mage holds, with at least two copies of it surviving (in minds or the library). The Enduring Canon needs four clean eras in a row. It can open at the earliest in year 50.'
+      : why;
+    html += `<div style="font:11px/1.5 var(--sans);color:${ascensionLegal ? 'var(--god)' : 'var(--soft)'};margin-top:.4rem">${hint}</div>`;
+    if (ascensionLegal) {
+      html += `<div style="margin-top:.5rem"><button type="button" class="fire-btn" data-ascend="1" style="padding:.3rem .9rem;font:11px var(--mono)">&#9733; Declare ascension now</button></div>`;
     }
   }
 
   detEl.innerHTML = html;
+  const denied = whyDenied(f, session.content, aid);
+  if (denied.length > 0) {
+    detEl.prepend(h('div', { className: 'why-denied', role: 'note' },
+      h('b', {}, f.status() === 'running' ? 'Not available this tick' : 'Not available'),
+      h('ul', {}, denied.map((r) => h('li', { title: `read from ${r.source}` }, r.text)))));
+  }
+  if (aid === 15) detEl.append(ascensionNode(f, session.content, false));
 }
 
 // ================================================================ KNOWLEDGE TAB
+const knowledgeUI = { selectedId: null, openSchools: new Set() };
+const escapeKnowledge = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+
 function renderKnowledge(f) {
   f = f || session.last();
-  const kCells = f.knowledge();
-  const rules = f.ruleset();
-  const onT = new Set(rules.techniques.filter((t) => t.permitted).map((t) => t.id));
-  const onF = new Set(rules.forms.filter((x) => x.permitted).map((x) => x.id));
+  const host = document.querySelector('#knowledge-list .knowledge-tree');
+  const nodes = session.content.nodes || [];
+  const cells = session.content.cells || [];
+  if (!host || nodes.length === 0) return;
 
-  const listEl = el('knowledge-list');
-  let html = '<div class="know-head"><span>Cell</span><span>Nodes</span><span>Tier</span><span>Copies</span></div>';
-
-  let totalLive = 0;
-  let totalN = 0;
-  const sorted = kCells.slice().sort((a, b) => b.nodesKnown - a.nodesKnown);
-
-  for (const c of sorted) {
-    const enabled = onT.has(c.technique) && onF.has(c.form);
-    if (!enabled && !c.live) continue;
-    html += `<div class="know-row" data-live="${c.live}">`
-      + `<span class="nm f-${c.form}">${c.technique} ${c.form}</span>`
-      + `<span class="nodes">${c.nodesKnown}</span>`
-      + `<span class="tier">${c.live ? `t${c.deepestTier}` : '-'}</span>`
-      + `<span class="red">${c.redundancy || '-'}</span>`
-      + `</div>`;
-    if (c.live) { totalLive++; totalN += c.nodesKnown; }
+  const nodeKey = (node) => node.nodeId ?? node.id;
+  const cellKey = (cell) => cell.cellId ?? cell.id;
+  const nodeById = new Map(nodes.map((node) => [nodeKey(node), node]));
+  const cellById = new Map(cells.map((cell) => [cellKey(cell), cell]));
+  const knowledgeByCell = new Map(f.knowledge().map((cell) => [`${cell.technique}-${cell.form}`, cell]));
+  const academy = f.academy?.();
+  // Known = held in some college's minds or on its shelves (the academy
+  // sidecar). Falls back to the per-cell depth below when nothing is listed.
+  const held = new Set();
+  for (const h of academy?.handles ?? []) {
+    const u = academy.university(h);
+    for (const entry of u?.roster ?? []) for (const id of entry.nodeIds) held.add(id);
+    for (const entry of u?.shelf ?? []) held.add(entry.nodeId);
   }
 
-  html += `<div class="know-summary"><b>${totalLive}</b> cells live, <b>${totalN}</b> nodes known</div>`;
-  listEl.innerHTML = html;
+  const cellFor = (node) => cellById.get(node.cellId ?? node.cell) || {};
+  const isKnown = (node) => {
+    if (!node) return false;
+    const id = nodeKey(node);
+    if (held.size > 0) return held.has(id);
+    const cell = cellFor(node);
+    const observed = knowledgeByCell.get(`${cell.technique}-${cell.form}`);
+    return Boolean(observed?.live && node.tier <= observed.deepestTier);
+  };
+  const permitted = (node) => {
+    const cell = cellFor(node);
+    const id = node.cellId ?? node.cell;
+    if (academy) return academy.permittedCells.has(id);
+    const rules = f.ruleset();
+    return Boolean(rules.techniques.find((x) => x.id === cell.technique)?.permitted && rules.forms.find((x) => x.id === cell.form)?.permitted);
+  };
+  const prerequisites = (node) => node.prerequisites || [];
+  const isResearchable = (node) => !isKnown(node) && permitted(node) && prerequisites(node).every((id) => isKnown(nodeById.get(id)));
+
+  const schoolMap = new Map();
+  for (const node of nodes) {
+    const cell = cellFor(node);
+    const schools = cell.classicalLabels || cell.classical || ['unclassified'];
+    for (const school of schools) {
+      if (!schoolMap.has(school)) schoolMap.set(school, []);
+      schoolMap.get(school).push(node);
+    }
+  }
+  const titleCase = (s) => String(s).replace(/\b\w/g, (c) => c.toUpperCase());
+  const orderedSchools = [...schoolMap.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const selected = nodes.find((node) => String(nodeKey(node)) === String(knowledgeUI.selectedId)) || null;
+  const nodeButton = (node, status) => {
+    const cell = cellFor(node);
+    return `<button class="knowledge-node ${status}" style="--node-color:var(--${escapeKnowledge(cell.form)})" data-node-id="${escapeKnowledge(nodeKey(node))}" type="button">`
+      + `<span class="node-tier">Tier ${node.tier}</span><span class="node-name">${escapeKnowledge(node.name)}</span></button>`;
+  };
+  const schoolsHtml = orderedSchools.map(([school, schoolNodes]) => {
+    const visible = schoolNodes.filter((node) => isKnown(node) || isResearchable(node));
+    const knownCount = visible.filter(isKnown).length;
+    const frontierCount = visible.length - knownCount;
+    const hiddenCount = schoolNodes.length - visible.length;
+    const open = knowledgeUI.openSchools.has(school) ? ' open' : '';
+    return `<details class="school" data-school="${escapeKnowledge(school)}"${open}><summary><span class="school-name">${escapeKnowledge(titleCase(school))}</span>`
+      + `<span class="school-count">${knownCount} known${frontierCount ? `<span class="school-frontier"> · ${frontierCount} researchable</span>` : ''}</span></summary>`
+      + `<div class="school-body"><div class="school-nodes">${visible.map((node) => nodeButton(node, isKnown(node) ? 'known' : 'researchable')).join('')}</div>`
+      + (hiddenCount ? `<p class="knowledge-more">${hiddenCount} more in this school</p>` : '') + `</div></details>`;
+  }).join('');
+  const detail = selected ? (() => {
+    const cell = cellFor(selected);
+    const observed = knowledgeByCell.get(`${cell.technique}-${cell.form}`);
+    const where = nodeHolders(f, nodeKey(selected));
+    const collegeName = (h) => `college #${h & 0xfffff}`;
+    const mindsHtml = where.minds.length
+      ? where.minds.map((x) => `<span class="mage-click" data-handle="${x.handle}" style="cursor:pointer;text-decoration:underline;color:var(--god)">${escapeKnowledge(x.mage ? vocab.who(x.mage) : 'a mage')}</span>`
+        + ` <span style="color:var(--faint)">(${escapeKnowledge(collegeName(x.college))})</span>`).join(', ')
+      : 'no college mage holds it';
+    const shelvesHtml = where.shelves.length
+      ? where.shelves.map((x) => `${escapeKnowledge(collegeName(x.college))} library — ${x.copies} cop${x.copies === 1 ? 'y' : 'ies'}`).join('; ')
+      : 'on no library shelf';
+    const prereqHtml = prerequisites(selected).length
+      ? prerequisites(selected).map((id) => `<span>${escapeKnowledge(nodeById.get(id)?.name || id)}</span>`).join('')
+      : '<span>None — a first principle</span>';
+    return `<aside class="knowledge-detail" style="--detail-color:var(--${escapeKnowledge(cell.form)})"><div class="detail-kicker">${isKnown(selected) ? 'Known magic' : 'Research frontier'} · ${escapeKnowledge(vocab.cellName.get(cell.cellId) ?? `${cell.technique} ${cell.form}`)}</div>`
+      + `<h3>${escapeKnowledge(selected.name)}</h3><p class="detail-gloss">${escapeKnowledge(selected.gloss || 'No gloss has been recorded.')}</p><dl>`
+      + `<dt>Where it lives</dt>`
+      + (where.visible
+        ? `<dd><b>In minds:</b> ${mindsHtml}</dd><dd><b>In libraries:</b> ${shelvesHtml}</dd>`
+          + `<dd style="color:var(--faint)">${where.cellCopies} cop${where.cellCopies === 1 ? 'y' : 'ies'} of knowledge in this whole cell, counting every mind, palace and book.</dd>`
+          + `<dd style="font-style:italic;color:var(--faint)">Not shown: ${escapeKnowledge(where.gaps.join('; '))}.</dd>`
+        : `<dd>${escapeKnowledge(where.gaps.join('; '))}</dd>`)
+      + portalMasteryHtml(f, nodeKey(selected))
+      + `<dt>Prerequisites</dt><dd class="detail-prereqs">${prereqHtml}</dd></dl></aside>`;
+  })() : `<aside class="knowledge-detail"><div class="detail-kicker">The frontier</div><h3>Choose a named discovery</h3><p class="detail-gloss">Bright tiles are knowledge your civilization holds. The breathing outlines are the next secrets its scholars can reach.</p></aside>`;
+  const knownTotal = nodes.filter(isKnown).length;
+  const frontierTotal = nodes.filter(isResearchable).length;
+  host.innerHTML = `<div class="knowledge-intro"><h2>The Book of What Is Known</h2><p>${knownTotal} known discoveries · ${frontierTotal} secrets ready to pursue. The deeper art remains in fog.</p></div><div class="knowledge-layout"><div class="school-list">${schoolsHtml}</div>${detail}</div>`;
 }
+
+/**
+ * For a portal node: who holds it and at what mastery, against the mastery the
+ * portal gate needs (`frame.portal`, `content.portal`). Empty for other nodes.
+ */
+function portalMasteryHtml(f, nodeId) {
+  const st = portalStanding(f, session.content);
+  const counts = st?.ofNode(nodeId);
+  if (!st || !counts) return '';
+  const esc = escapeKnowledge;
+  const mages = namedMages(f);
+  const rows = st.holders.filter((x) => x.nodeId === nodeId).slice(0, 8).map((x) => {
+    const m = mages.get(x.handle);
+    return `<span class="mage-click" data-handle="${x.handle}" style="cursor:pointer;text-decoration:underline;color:var(--god)">${esc(m ? vocab.who(m) : `mage #${x.handle & 0xfffff}`)}</span> ${x.pct}%${x.usable ? ' ✓' : ''}`;
+  });
+  const lever = portalLever(f, session.content, st);
+  return `<dt>Portal mastery</dt>`
+    + `<dd class="portal-mastery">${counts.held} mind${counts.held === 1 ? '' : 's'} hold it · ${counts.usable} at usable mastery — a portal needs one holder at ${st.needPct}% or more.</dd>`
+    + (rows.length ? `<dd>${rows.join(', ')}${counts.held > rows.length ? `, and ${counts.held - rows.length} more` : ''}</dd>` : '')
+    + (lever ? `<dd style="font-style:italic">${esc(lever.replace(/^./u, (c) => c.toUpperCase()))}.</dd>` : '');
+}
+
+el('knowledge-list').addEventListener('click', (event) => {
+  const mageLink = event.target.closest('.mage-click');
+  if (mageLink) {
+    const handle = Number(mageLink.dataset.handle);
+    document.querySelector('.topbar .tab[data-tab="grid"]')?.click();
+    state.selectedMage = handle;
+    state.selectedCell = null;
+    state.selectedAction = null;
+    paint();
+    return;
+  }
+  const node = event.target.closest('[data-node-id]');
+  if (!node) return;
+  knowledgeUI.selectedId = node.dataset.nodeId;
+  renderKnowledge();
+});
+el('knowledge-list').addEventListener('toggle', (event) => {
+  const school = event.target;
+  if (!school.matches?.('.school')) return;
+  const key = school.dataset.school;
+  if (!key) return;
+  if (school.open) knowledgeUI.openSchools.add(key);
+  else knowledgeUI.openSchools.delete(key);
+}, true);
 
 // ================================================================ CONSOLE TAB
 function renderConsole(f) {
@@ -1931,7 +3012,7 @@ function renderConsole(f) {
     <div><span class="label">grimoires</span> ${inst.grimoires}</div>
 
     <div class="section-head">Ruleset</div>
-    <div><span class="label">tradition</span> ${rules.traditionId}</div>
+    <div><span class="label">tradition</span> ${escapeFeed(session.content.traditions?.find((t) => t.traditionId === rules.traditionId)?.name ?? `tradition ${rules.traditionId}`)}</div>
     <div><span class="label">tech</span> ${rules.techniques.filter(t => t.permitted).map(t => t.id).join(', ')}</div>
     <div><span class="label">forms</span> ${rules.forms.filter(f => f.permitted).map(f => f.id).join(', ')}</div>
 
@@ -1942,7 +3023,7 @@ function renderConsole(f) {
     ).join('')}
 
     <div class="section-head">Knowledge</div>
-    <div><span class="label">cells</span> ${kCells.filter(c => c.live).length} live</div>
+    <div><span class="label">cells</span> ${cellCensus(f).withDiscoveries} with discoveries</div>
     <div><span class="label">nodes</span> ${kCells.reduce((n, c) => n + c.nodesKnown, 0)} known</div>`;
 
   const rightEl = el('console-right');
@@ -1988,6 +3069,10 @@ const GOD_COSTS = [
   { id: 15, name: 'declare ascension',       cost: 0,     tier: 4 },
   { id: 16, name: 'invite scholar',          cost: 24576, tier: 2 },
 ];
+// The prices above are a fallback only: content publishes the real base
+// prices, and a retune must not leave this page quoting the old ones.
+for (const a of GOD_COSTS) a.cost = session.content.actionCosts?.[String(a.id)] ?? a.cost;
+const actionLabel = (id) => GOD_COSTS.find((a) => a.id === id)?.name ?? 'that action';
 
 // Build god action buttons (skip no-op and the 4 permit/forbid which are the toggles)
 const godActionsEl = el('god-actions');
@@ -2014,25 +3099,75 @@ for (const action of displayOrder) {
   const btn = document.createElement('button');
   btn.className = `god-action${action.tier === 4 ? ' tier4' : ''}`;
   btn.dataset.actionId = action.id;
-  btn.innerHTML = `<span>${action.name}</span><span class="cost">${action.cost > 0 ? action.cost.toLocaleString() : 'free'}</span>`;
-  btn.addEventListener('click', () => {
-    if (action.id === 8) {
-      state.grantMode = !state.grantMode;
-      btn.classList.toggle('active-grant', state.grantMode);
-      paintGrid();
-    }
-    // Show candidates in the detail panel
-    state.selectedCell = null;
-    state.selectedMage = null;
-    state.selectedAction = state.selectedAction === action.id ? null : action.id;
-    // Clear other active-grant states
-    godActionsEl.querySelectorAll('.god-action').forEach(b => {
-      if (Number(b.dataset.actionId) !== 8) return;
-      if (state.selectedAction !== 8) { state.grantMode = false; b.classList.remove('active-grant'); }
-    });
-    paint();
-  });
+  const displayCost = action.cost > 0 ? (action.cost / 1024).toFixed(action.cost >= 1024 ? 0 : 1) : 'free';
+  // Labelled, not two bare numbers side by side: "bless mage 2 18" read as
+  // nothing in particular (playtest round 3). The price is favor; the badge
+  // below counts the targets on offer this month.
+  btn.innerHTML = `<span>${action.name}</span><span class="cost" title="base price in favor">${displayCost === 'free' ? 'free' : `${displayCost} favor`}</span>`;
+  btn.setAttribute('aria-pressed', 'false');
+  // A click always opens the action in the detail panel — its targets, its
+  // price, and (when it is dark) why. Clicking the open action again keeps it
+  // open rather than silently closing it; the panel's "close" does that.
+  btn.addEventListener('click', () => selectAction(action.id));
   godActionsEl.append(btn);
+}
+
+/**
+ * Why a 0 under "grimoires" may be by design. Keyed by the tradition's
+ * published id: the session document names traditions but does not publish
+ * their store hook, and The Art of Memory's hook (`store: palace`) is the one
+ * that refuses scribing — knowledge lives in memory palaces and dies with the
+ * mage (rules-magic traditions/store.ts, `scribingAvailable: false`).
+ */
+function traditionStoreNote(f) {
+  const t = session.content.traditions?.find((x) => x.traditionId === f.ruleset().traditionId);
+  if (t?.id !== 'art-of-memory') return '';
+  return 'The Art of Memory keeps knowledge in its mages\' memory palaces. They never write grimoires, so no grimoires is expected here, not a fault, and what a mage knows dies with her.';
+}
+
+/** An empty edict slot was clicked: the next cell clicked is the edict's. */
+function startEdictPick() {
+  state.edictPick = true;
+  state.selectedCell = null;
+  state.selectedMage = null;
+  state.selectedAction = null;
+  state.grantMode = false;
+  showGridTab();
+  paint();
+  el('cell-detail')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+/** Opens a cell's detail and its edict controls, on the Grid tab. */
+function openCellForEdict(key) {
+  state.edictPick = false;
+  state.selectedCell = key;
+  state.selectedAction = null;
+  state.selectedMage = null;
+  showGridTab();
+  paint();
+  el('cell-edicts')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function showGridTab() {
+  if (state.tab !== 'grid') document.querySelector('.topbar .tab[data-tab="grid"]')?.click();
+}
+
+function selectAction(id) {
+  state.edictPick = false;
+  state.selectedCell = null;
+  state.selectedMage = null;
+  state.selectedAction = id;
+  state.grantMode = id === 8;
+  // The targets are drawn in the Grid tab's detail panel: open it, bring the
+  // list into view and put focus on its heading, from whichever tab was open.
+  showGridTab();
+  paint();
+  const det = el('cell-detail');
+  det?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  det?.querySelector('.choose-target')?.focus({ preventScroll: true });
+}
+function closeAction() {
+  state.selectedAction = null;
+  state.grantMode = false;
+  paint();
 }
 
 // ================================================================ VOCABULARY
@@ -2052,26 +3187,82 @@ function paintGodPanel(f) {
     const action = GOD_COSTS.find(a => a.id === aid);
     if (!action) continue;
     const mask = actions.find(a => a.id === aid);
-    const legal = mask ? mask.legal : false;
-    const affordable = favor >= action.cost;
+    // Open portal stays dark while the gate itself refuses, lit mask or not.
+    const gateShut = aid === 14 && portalWhy(f, session.content).some((b) => b.blocks);
+    const legal = (mask ? mask.legal : false) && !gateShut;
+    const affordable = favor >= action.cost / 1024;
 
     if (!legal) btn.dataset.state = 'denied';
     else if (!affordable) btn.dataset.state = 'unaffordable';
     else btn.dataset.state = 'legal';
+    const selected = state.selectedAction === aid;
+    btn.setAttribute('aria-pressed', String(selected));
+    btn.classList.toggle('active-grant', aid === 8 && state.grantMode);
+    // A dark button says why, from the mask and the candidates (explain.js).
+    btn.title = legal
+      ? `${action.name} — costs ${priceText(session.content, aid)} (base price). Click to see its targets.`
+      : gateShut
+        ? `Not available — ${portalWhy(f, session.content).filter((b) => b.blocks).map((b) => b.text).join('; ')}. Click for details.`
+        : `${whyDeniedText(f, session.content, aid)}. Click for details.`;
+    // Founding knowledge is dark for long stretches for one of two reasons that
+    // read nothing alike; say which on the button itself, not only on hover.
+    if (aid === 8) {
+      let why = btn.querySelector('.btn-why');
+      const reason = legal ? null : foundingWhy(f);
+      if (reason !== null) {
+        if (!why) {
+          why = document.createElement('span');
+          why.className = 'btn-why';
+          btn.append(why);
+        }
+        why.textContent = f.raw.founding.grantsRemaining === 0 ? 'no grants left' : 'every school’s first node is known';
+        why.hidden = false;
+      } else if (why) {
+        why.hidden = true;
+      }
+    }
 
     // Show candidate count badge
     const cands = candidates[String(aid)];
     let badge = btn.querySelector('.cand-badge');
-    if (cands && Array.isArray(cands) && cands.length > 0) {
+    if (cands && Array.isArray(cands) && cands.length > 0 && f.status() === 'running') {
       if (!badge) {
         badge = document.createElement('span');
         badge.className = 'cand-badge';
         btn.append(badge);
       }
-      badge.textContent = String(cands.length);
+      badge.textContent = `${cands.length} target${cands.length === 1 ? '' : 's'}`;
+      badge.title = `${cands.length} target${cands.length === 1 ? '' : 's'} on offer this month`;
       badge.style.display = '';
     } else if (badge) {
       badge.style.display = 'none';
+    }
+
+    // Declare ascension has no candidates to click — it is the goal. When it is
+    // legal, the button itself must be the way to fire it, or the win is
+    // unreachable the same way every other candidate-less action is.
+    if (aid === 15) {
+      let fire = btn.querySelector('.fire-row');
+      if (legal) {
+        if (!fire) {
+          btn.classList.add('has-fire');
+          fire = document.createElement('span');
+          fire.className = 'fire-row';
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'fire-btn';
+          b.textContent = 'Declare';
+          b.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            await fireAscension();
+          });
+          fire.append(b);
+          btn.append(fire);
+        }
+        fire.hidden = false;
+      } else if (fire) {
+        fire.hidden = true;
+      }
     }
   }
 
@@ -2082,21 +3273,35 @@ function paintGodPanel(f) {
   const usedEdicts = rules.edicts.filter(e => !e.empty).length;
   el('edict-count').textContent = `${usedEdicts} / ${Math.min(budget, 8)}`;
 
-  edictEl.innerHTML = '';
-  for (let i = 0; i < Math.min(budget, 8); i++) {
-    const e = rules.edicts[i];
-    const slot = document.createElement('div');
-    slot.className = 'edict-slot';
-    if (e && !e.empty) {
-      slot.dataset.kind = e.kindName;
-      const cellName = e.cell ? `${e.cell.technique.slice(0,2)}·${e.cell.form.slice(0,3)}` : '?';
-      slot.textContent = `${e.kindName === 'dispensation' ? '◇' : '×'} ${cellName}`;
-      slot.title = `${e.kindName}: ${e.cell ? `${e.cell.technique} ${e.cell.form}` : 'unknown cell'}`;
-    } else {
-      slot.textContent = '—';
-      slot.title = `Edict slot ${i + 1}: empty`;
+  // Every slot is a button (playtest round 4: "0/3 slots", and no way to find
+  // how to spend one). A filled slot opens its cell, where Revoke is; an empty
+  // one asks the player to choose a cell. Rebuilt only when the slots change,
+  // so a button is never replaced between press and release.
+  const slotCount = Math.min(budget, 8);
+  const slotSig = JSON.stringify([slotCount, rules.edicts.slice(0, slotCount).map((e) => (e && !e.empty ? [e.kindName, e.cellId] : null)), state.edictPick === true]);
+  if (edictEl.dataset.sig !== slotSig) {
+    edictEl.dataset.sig = slotSig;
+    edictEl.innerHTML = '';
+    for (let i = 0; i < slotCount; i++) {
+      const e = rules.edicts[i];
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'edict-slot';
+      if (e && !e.empty) {
+        slot.dataset.kind = e.kindName;
+        const cellName = e.cell ? `${e.cell.technique.slice(0,2)}·${e.cell.form.slice(0,3)}` : '?';
+        slot.textContent = `${e.kindName === 'dispensation' ? '◇' : '×'} ${cellName}`;
+        slot.title = `${e.kindName}: ${e.cell ? `${e.cell.technique} ${e.cell.form}` : 'unknown cell'} — click to open the cell, where you can revoke it`;
+        if (e.cell) slot.addEventListener('click', () => openCellForEdict(`${e.cell.technique}-${e.cell.form}`));
+      } else {
+        slot.dataset.empty = 'true';
+        slot.setAttribute('aria-pressed', String(state.edictPick === true));
+        slot.textContent = '+ edict';
+        slot.title = `Edict slot ${i + 1} is free — click, then choose a cell on the grid: a forbidden cell can be opened (dispensation), a permitted one closed (interdiction)`;
+        slot.addEventListener('click', startEdictPick);
+      }
+      edictEl.append(slot);
     }
-    edictEl.append(slot);
   }
 
   // University panel — use academy() for rich data
@@ -2110,6 +3315,8 @@ function paintGodPanel(f) {
     const libPct = Math.min(100, (inst.libraryDepth / 70) * 100);
     uniHtml += `<div class="uni-bar"><i style="width:${libPct}%;background:var(--ok)"></i></div>`;
     uniHtml += `<div class="uni-stat"><span>grimoires</span><span class="v">${inst.grimoires}</span></div>`;
+    const storeNote = traditionStoreNote(f);
+    if (storeNote) uniHtml += `<div class="store-note">${escapeFeed(storeNote)}</div>`;
 
     // Show academy roster if available
     if (acad) {
@@ -2117,13 +3324,17 @@ function paintGodPanel(f) {
         const u = acad.university(h);
         if (!u) continue;
         uniHtml += `<div class="econ-section-label">roster · ${u.roster?.length ?? 0} mages</div>`;
-        for (const entry of (u.roster ?? []).slice(0, 6)) {
+        const limit = state.rosterAll ? Infinity : 6;
+        for (const entry of (u.roster ?? []).slice(0, limit)) {
           const m = acad.mage(entry.handle);
           if (!m) continue;
-          uniHtml += `<div class="econ-row mage-click" data-handle="${entry.handle}" style="cursor:pointer" title="Click for dossier"><span>${vocab.who(m)}</span><span class="v">${vocab.knows(m)}</span></div>`;
+          // Who she is, and what she is doing — the second line is the "why".
+          uniHtml += `<div class="mage-row mage-click" data-handle="${entry.handle}" title="Click for her dossier">`
+            + `<div class="mage-row-head">${escapeFeed(vocab.who(m))}</div>`
+            + `<div class="mage-row-doing">${escapeFeed(vocab.doing(m))} · <span class="v">${escapeFeed(vocab.knows(m))}</span></div></div>`;
         }
         if ((u.roster?.length ?? 0) > 6) {
-          uniHtml += `<div class="econ-row" style="color:var(--faint)"><span>…and ${u.roster.length - 6} more</span></div>`;
+          uniHtml += `<button type="button" class="roster-more" data-roster-toggle="1">${state.rosterAll ? 'show fewer' : `show all ${u.roster.length}`}</button>`;
         }
       }
     }
@@ -2211,6 +3422,7 @@ function paintGodPanel(f) {
   econHtml += `<div class="econ-row"><span>library</span><span class="v">${inst.libraryDepth} nodes</span></div>`;
   econHtml += `<div class="econ-row"><span>grimoires</span><span class="v">${inst.grimoires}</span></div>`;
   econHtml += `<div class="econ-row"><span>ratio</span><span class="v">${inst.libraryDepth > 0 ? (inst.grimoires / inst.libraryDepth).toFixed(1) : '—'} books/node</span></div>`;
+  if (traditionStoreNote(f)) econHtml += `<div class="store-note">${escapeFeed(traditionStoreNote(f))}</div>`;
 
   // Worship loop
   econHtml += '<div class="econ-section-label">worship → favor</div>';
@@ -2226,306 +3438,297 @@ const worldCanvas = el('world-canvas');
 const wCtx = worldCanvas.getContext('2d');
 const worldMages = [];
 let worldTick = -1;
-const worldMotion = { started: performance.now(), lastTick: -1, pulseAt: -10, pulseKind: 'quiet', discoveries: 0, books: 0 };
 
+const SPECIES_COLORS = ['#C85050','#C9A84C','#46A98D','#5BA0C8','#E8DCC8','#A08060'];
+const SPRITE_NAMES = ['human','elf','dwarf','draconic','gnome','orc'];
 const spriteImages = {};
-const speciesFiles = ['human', 'elf', 'dwarf', 'draconic', 'gnome', 'orc'];
-speciesFiles.forEach((name, i) => {
-  const img = new Image();
-  img.src = 'assets/' + name + '-south.png';
-  spriteImages[i] = img;
-});
-const uniImg = new Image(); uniImg.src = 'assets/university.png';
-const portalImg = new Image(); portalImg.src = 'assets/portal.png';
-
-const ROLE_LABELS = ['researcher','warden','professor','raider'];
+const loadSprite = (name) => { const img = new Image(); img.src = `assets/${name}.png`; spriteImages[name] = img; };
+SPRITE_NAMES.forEach(s => loadSprite(s + '-south'));
+loadSprite('university');
+loadSprite('portal');
 const TERRITORIES = [
-  {id:'river-delta', name:'THE RIVER DELTA', cx:.19, cy:.70, rx:.15, ry:.20, fill:'#779876', edge:'#4c745f'},
-  {id:'arable-lowland', name:'THE ARABLE LOWLAND', cx:.45, cy:.56, rx:.27, ry:.27, fill:'#9da66b', edge:'#72864d'},
-  {id:'upland-pasture', name:'UPLAND PASTURE', cx:.67, cy:.31, rx:.19, ry:.22, fill:'#a99d70', edge:'#786d51'},
-  {id:'deep-forest', name:'THE DEEP FOREST', cx:.20, cy:.27, rx:.17, ry:.25, fill:'#496e57', edge:'#315240'},
-  {id:'highland-waste', name:'THE HIGHLAND WASTE', cx:.86, cy:.32, rx:.16, ry:.30, fill:'#847d78', edge:'#635d5c'},
+  {id:'river-delta',    name:'River Delta',     x:.08, y:.55, w:.14, h:.25, fill:'#1a3a2a', accent:'#2a5a3a'},
+  {id:'arable-lowland', name:'Arable Lowland',  x:.24, y:.35, w:.30, h:.40, fill:'#1a2a1a', accent:'#2a3a2a'},
+  {id:'upland-pasture', name:'Upland Pasture',  x:.56, y:.25, w:.20, h:.30, fill:'#2a2a1a', accent:'#3a3a2a'},
+  {id:'deep-forest',    name:'Deep Forest',     x:.08, y:.15, w:.18, h:.35, fill:'#0a1a0a', accent:'#1a2a1a'},
+  {id:'highland-waste', name:'Highland Waste',  x:.78, y:.10, w:.18, h:.50, fill:'#1a1a1e', accent:'#2a2a30'},
 ];
 
-// A map must be stable: its variation is a property of the place, not of the frame.
-function mapNoise(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123; return x - Math.floor(x); }
-function mapPoint(t, i, count, W, H, jitter = .13) {
-  const a = (i / count) * Math.PI * 2;
-  const r = 1 + (mapNoise(i + t.cx * 91 + t.cy * 37) - .5) * jitter;
-  return [W * (t.cx + Math.cos(a) * t.rx * r), H * (t.cy + Math.sin(a) * t.ry * r)];
-}
-function organicTerritory(ctx, t, W, H) {
-  const count = 18;
-  ctx.beginPath();
-  for (let i = 0; i <= count; i++) {
-    const p = mapPoint(t, i % count, count, W, H);
-    if (!i) ctx.moveTo(...p); else ctx.lineTo(...p);
+// A mage on the World tab opens the same dossier as her roster row.
+function worldMageAt(ev) {
+  const hits = worldCanvas._hits ?? [];
+  let best = null;
+  // The sprites are small and walk between frames, so a click takes the
+  // nearest mage within a generous reach rather than demanding a pixel-exact
+  // hit (playtest round 4: sixty clicks on the map, no dossier). Measured: a
+  // click on a sprite's centre already opened one.
+  const reach = (hit) => Math.max(24, hit.r * 2);
+  for (const hit of hits) {
+    const d = Math.hypot(ev.offsetX - hit.x, ev.offsetY - hit.y);
+    if (d <= reach(hit) && (best === null || d < best.d)) best = { ...hit, d };
   }
-  ctx.closePath();
+  return best;
 }
-
+worldCanvas.addEventListener('click', (ev) => {
+  const hit = worldMageAt(ev);
+  if (!hit || hit.handle === undefined) return;
+  document.querySelector('.topbar .tab[data-tab="grid"]')?.click();
+  state.selectedMage = hit.handle;
+  state.selectedCell = null;
+  state.selectedAction = null;
+  paint();
+});
+worldCanvas.addEventListener('mousemove', (ev) => {
+  worldCanvas.style.cursor = worldMageAt(ev) ? 'pointer' : 'default';
+});
 function resizeWorldCanvas() {
   const r = worldCanvas.parentElement.getBoundingClientRect();
-  const pw = Math.max(1, Math.floor(r.width * devicePixelRatio));
-  const ph = Math.max(1, Math.floor(r.height * devicePixelRatio));
-  if (worldCanvas.width !== pw || worldCanvas.height !== ph) {
-    worldCanvas.width = pw;
-    worldCanvas.height = ph;
-    wCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  }
+  worldCanvas.width = r.width * devicePixelRatio;
+  worldCanvas.height = r.height * devicePixelRatio;
+  wCtx.scale(devicePixelRatio, devicePixelRatio);
   worldCanvas._w = r.width;
   worldCanvas._h = r.height;
-}
-
-function mapLabel(ctx, text, x, y, dark) {
-  ctx.save();
-  ctx.font = '600 8px ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.letterSpacing = '1px';
-  ctx.fillStyle = dark ? 'rgba(239,232,205,.52)' : 'rgba(45,48,31,.57)';
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
-
-function mapRoad(ctx, points, dark) {
-  ctx.save();
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = dark ? 'rgba(34,28,21,.76)' : 'rgba(245,235,199,.78)';
-  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(...points[0]);
-  for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]); ctx.stroke();
-  ctx.strokeStyle = dark ? 'rgba(191,157,92,.42)' : 'rgba(120,91,48,.45)';
-  ctx.lineWidth = 1; ctx.setLineDash([2, 5]); ctx.beginPath(); ctx.moveTo(...points[0]);
-  for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]); ctx.stroke();
-  ctx.restore();
-}
-
-function worldFormLight(cells) {
-  const hues = {animal:'#b8a866', aquam:'#5ba0c8', auram:'#9aaab4', corpus:'#c87070', herbam:'#6ba84e', ignem:'#e89050', imaginem:'#a494c4', mentem:'#46a98d', terram:'#cc8450', vim:'#9090a4', umbra:'#7070a0', fatum:'#b8a870', limen:'#a692ec', nomen:'#7099d8'};
-  const known = new Map();
-  for (const cell of cells) if (cell.live) known.set(cell.form, (known.get(cell.form) || 0) + cell.nodesKnown);
-  const total = [...known.values()].reduce((sum, n) => sum + n, 0);
-  return [...known].map(([form, nodes]) => ({ hue: hues[form] || '#888', form, share: nodes / Math.max(1, total), nodes }));
-}
-
-function drawFlowingRiver(ctx, W, H, palette, time) {
-  ctx.save();
-  ctx.strokeStyle = palette.river; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(W*.74,H*.02); ctx.bezierCurveTo(W*.70,H*.22,W*.60,H*.36,W*.53,H*.47); ctx.bezierCurveTo(W*.43,H*.61,W*.38,H*.67,W*.28,H*.76); ctx.bezierCurveTo(W*.21,H*.82,W*.18,H*.94,W*.11,H*1.04);
-  ctx.stroke();
-  ctx.lineWidth=2.1;
-  [[.28,.76,.27,.98],[.25,.78,.17,.95],[.22,.80,.06,.88]].forEach(p=>{ctx.beginPath();ctx.moveTo(W*p[0],H*p[1]);ctx.quadraticCurveTo(W*p[0],H*(p[1]+.08),W*p[2],H*p[3]);ctx.stroke();});
-  // The moving flecks are deliberately sparse: a current, not a conveyor belt.
-  ctx.strokeStyle = 'rgba(224,246,232,.38)'; ctx.lineWidth = 1; ctx.setLineDash([2, 15]); ctx.lineDashOffset = -(time * 18);
-  ctx.beginPath(); ctx.moveTo(W*.74,H*.02); ctx.bezierCurveTo(W*.70,H*.22,W*.60,H*.36,W*.53,H*.47); ctx.bezierCurveTo(W*.43,H*.61,W*.38,H*.67,W*.28,H*.76); ctx.bezierCurveTo(W*.21,H*.82,W*.18,H*.94,W*.11,H*1.04); ctx.stroke();
-  ctx.restore();
 }
 
 function renderWorld(f) {
   resizeWorldCanvas();
   const W = worldCanvas._w, H = worldCanvas._h;
   if (!W || !H) return;
-  const time = (performance.now() - worldMotion.started) / 1000;
 
-  const cd = f.raw.candidateDetail || {};
-  const mageData = cd.mages ? Object.values(cd.mages) : [];
+  // Every mage the frame names (candidate lists and college rosters).
+  const mageData = [...namedMages(f).values()];
   const inst = f.institutions();
   const kCells = f.knowledge();
-  const formLight = worldFormLight(kCells);
 
   // Sync world mages with data
   if (f.raw.flow?.worldTick !== worldTick) {
     worldTick = f.raw.flow?.worldTick ?? 0;
-    const known = kCells.reduce((sum, c) => sum + c.nodesKnown, 0);
-    if (worldMotion.lastTick >= 0) {
-      worldMotion.pulseAt = time;
-      worldMotion.pulseKind = known > worldMotion.discoveries || inst.grimoires > worldMotion.books ? 'completion' : 'quiet';
-    }
-    worldMotion.lastTick = worldTick; worldMotion.discoveries = known; worldMotion.books = inst.grimoires;
     // Rebuild mage list
     while (worldMages.length > mageData.length) worldMages.pop();
     for (let i = 0; i < mageData.length; i++) {
       const m = mageData[i];
-      if (!worldMages[i]) worldMages[i] = {x: W*(.42 + (mapNoise(i*11)-.5)*.08), y:H*(.51 + (mapNoise(i*17)-.5)*.08), tx:0, ty:0, phase:mapNoise(i*29)*Math.PI*2};
+      if (!worldMages[i]) {
+        worldMages[i] = {x: W*.35 + ((i*7919)%1000)/1000*W*.3, y: H*.35 + ((i*6271)%1000)/1000*H*.3, tx:0, ty:0};
+      }
       const wm = worldMages[i];
+      wm.handle = m.handle;
       wm.species = m.speciesId;
       wm.role = m.roleId;
       wm.knows = m.nodesKnown;
       wm.age = Math.floor(m.ageTicks / 12);
       wm.goal = m.goal?.goalId ?? 0;
+      // Target position by role
+      const uniX = W * .42, uniY = H * .48;
+      if (m.roleId === 0) { wm.tx = uniX - 30 + (i%5)*12; wm.ty = uniY - 20 + Math.floor(i/5)*10; } // researcher near library
+      else if (m.roleId === 2) { wm.tx = uniX + 40 + (i%3)*15; wm.ty = uniY + 10 + Math.floor(i/3)*12; } // professor in hall
+      else if (m.roleId === 1) { // warden patrols
+        const a = (i * 1.2 + worldTick * 0.02);
+        wm.tx = uniX + Math.cos(a) * 80; wm.ty = uniY + Math.sin(a) * 60;
+      }
+      else if (m.roleId === 3) { wm.tx = W * .85; wm.ty = H * .55; } // raider near portal
+      else { wm.tx = uniX + (i%4)*10 - 20; wm.ty = uniY + 30; }
     }
   }
 
-  // A role is a pattern of life, not a parking space. These are visual-only paths;
-  // the snapshot remains the authority for where the civilization stands.
-  const uniX = W*.44, uniY=H*.50;
-  for (let i = 0; i < worldMages.length; i++) {
-    const wm = worldMages[i], cadence = time * .16 + wm.phase;
-    if (wm.role === 0) { // Researchers make the slow circuit: archive, desk, archive.
-      const deskX = uniX - 18 + (i % 5) * 9, deskY = uniY - 9 + (Math.floor(i / 5) % 3) * 8;
-      const library = Math.sin(cadence) > 0;
-      wm.tx = library ? uniX - 31 : deskX; wm.ty = library ? uniY - 19 + (i % 4) * 5 : deskY;
-    } else if (wm.role === 2) { // Professors are almost always in conversation.
-      const pair = i - (i % 2), a = cadence * .45 + pair;
-      wm.tx = uniX + 29 + (i % 2 ? 5 : -5) + Math.cos(a) * 5;
-      wm.ty = uniY + 6 + Math.sin(a) * 4;
-    } else if (wm.role === 1) { // Wardens take the long way around the precinct.
-      const a = time * .19 + i * 1.71; wm.tx = uniX + Math.cos(a) * 78; wm.ty = uniY + Math.sin(a) * 54;
-    } else if (wm.role === 3) { wm.tx = W*.84 + Math.cos(cadence)*8; wm.ty = H*.59 + Math.sin(cadence)*9; }
-    else { wm.tx = uniX - 4 + Math.cos(cadence) * 22; wm.ty = uniY + 25 + Math.sin(cadence * .7) * 8; }
-    wm.x += (wm.tx - wm.x) * .018;
-    wm.y += (wm.ty - wm.y) * .018;
+  // Interpolate positions
+  for (const wm of worldMages) {
+    wm.x += (wm.tx - wm.x) * 0.08;
+    wm.y += (wm.ty - wm.y) * 0.08;
+    // Deterministic wander based on index and tick
+    const wi = worldMages.indexOf(wm);
+    wm.x += Math.sin(worldTick * 0.03 + wi * 2.1) * 0.3;
+    wm.y += Math.cos(worldTick * 0.025 + wi * 1.7) * 0.3;
   }
 
-  // Ground: a surveyed world on vellum, not tiles floating in a void.
+  // Clear
   const isDark = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim().startsWith('#0');
-  const palette = isDark
-    ? {paper:'#101817', sea:'#142423', coast:'#466158', ink:'#e6dac0', rule:'rgba(232,216,181,.13)', river:'#4f99a0', road:'#c49c5c', academy:'#d6c99e', roof:'#714a3d'}
-    : {paper:'#dcd2b6', sea:'#b8cec7', coast:'#789887', ink:'#383629', rule:'rgba(61,58,40,.12)', river:'#4b8e9b', road:'#98713c', academy:'#e8dfc8', roof:'#8d5544'};
-  wCtx.fillStyle = palette.sea;
+  wCtx.fillStyle = isDark ? '#060a0c' : '#e8e4dc';
   wCtx.fillRect(0, 0, W, H);
-  const wash = wCtx.createRadialGradient(W*.48,H*.5,20,W*.48,H*.5,Math.max(W,H)*.78);
-  wash.addColorStop(0, isDark ? 'rgba(55,82,69,.30)' : 'rgba(255,249,222,.38)'); wash.addColorStop(1, 'rgba(0,0,0,.10)');
-  wCtx.fillStyle = wash; wCtx.fillRect(0,0,W,H);
-  // Knowledge is weather here. A form with deep roots in the library quietly
-  // recolours the country; Mentem, for example, makes the whole place think teal.
-  for (const light of formLight) {
-    const strength = Math.min(.18, .025 + Math.sqrt(light.share) * .11);
-    const glow = wCtx.createRadialGradient(uniX, uniY, 8, uniX, uniY, Math.max(W,H) * (.45 + light.share * .18));
-    glow.addColorStop(0, light.hue + Math.round(strength * 255).toString(16).padStart(2, '0'));
-    glow.addColorStop(1, light.hue + '00');
-    wCtx.fillStyle = glow; wCtx.fillRect(0, 0, W, H);
-  }
-  // Fine cartographic grain, deterministically placed.
-  wCtx.fillStyle = isDark ? 'rgba(236,223,184,.045)' : 'rgba(63,55,34,.055)';
-  for (let i=0;i<340;i++) wCtx.fillRect(mapNoise(i*3)*W, mapNoise(i*3+1)*H, 1, 1);
 
-  // Territory silhouettes and their hairline borders.
+  // Draw territories as landscape patches
   for (const t of TERRITORIES) {
+    const tx = t.x * W, ty = t.y * H, tw = t.w * W, th = t.h * H;
+    // Terrain shape — rounded organic patch
     wCtx.save();
-    organicTerritory(wCtx,t,W,H); wCtx.fillStyle = t.fill;
-    if (isDark) wCtx.globalAlpha=.60;
+    wCtx.beginPath();
+    const r = Math.min(tw, th) * 0.15;
+    wCtx.moveTo(tx + r, ty);
+    wCtx.lineTo(tx + tw - r, ty);
+    wCtx.quadraticCurveTo(tx + tw, ty, tx + tw, ty + r);
+    wCtx.lineTo(tx + tw, ty + th - r);
+    wCtx.quadraticCurveTo(tx + tw, ty + th, tx + tw - r, ty + th);
+    wCtx.lineTo(tx + r, ty + th);
+    wCtx.quadraticCurveTo(tx, ty + th, tx, ty + th - r);
+    wCtx.lineTo(tx, ty + r);
+    wCtx.quadraticCurveTo(tx, ty, tx + r, ty);
+    wCtx.closePath();
+    wCtx.fillStyle = isDark ? t.fill : t.accent;
     wCtx.fill();
-    wCtx.globalAlpha=1; organicTerritory(wCtx,t,W,H); wCtx.strokeStyle = isDark ? 'rgba(223,209,171,.34)' : 'rgba(55,70,48,.48)'; wCtx.lineWidth=1; wCtx.stroke();
+    // Territory name
+    wCtx.fillStyle = isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)';
+    wCtx.font = '9px system-ui, sans-serif';
+    wCtx.fillText(t.name, tx + 6, ty + th - 6);
     wCtx.restore();
   }
 
-  // Lowland fields: rounded, imperfect parcels in the most populous territory.
-  wCtx.save(); organicTerritory(wCtx,TERRITORIES[1],W,H); wCtx.clip();
-  for (let i=0;i<30;i++) { const x=W*(.24+mapNoise(i*7)*.43), y=H*(.34+mapNoise(i*7+2)*.43); const fw=12+mapNoise(i+81)*25, fh=7+mapNoise(i+93)*17;
-    wCtx.save(); wCtx.translate(x,y); wCtx.rotate((mapNoise(i+112)-.5)*.35); wCtx.fillStyle=['#c3bd79','#879b5e','#b6a86b','#d0c58b'][i%4]; wCtx.globalAlpha=isDark?.34:.48; wCtx.fillRect(-fw/2,-fh/2,fw,fh); wCtx.strokeStyle=palette.rule; wCtx.strokeRect(-fw/2,-fh/2,fw,fh);
-    wCtx.strokeStyle=isDark?'rgba(235,221,151,.20)':'rgba(78,93,44,.25)'; wCtx.lineWidth=.55;
-    for(let row=-fh/2+2;row<fh/2;row+=3){ wCtx.beginPath(); wCtx.moveTo(-fw/2+2,row); wCtx.lineTo(fw/2-2,row); wCtx.stroke(); } wCtx.restore(); }
-  wCtx.restore();
-
-  // Forest canopy: consistent clusters, with a few visible paths beneath.
+  // Draw trees in Deep Forest (deterministic positions)
   const forest = TERRITORIES[3];
-  for (let i = 0; i < 80; i++) {
-    const fx = W*(forest.cx-forest.rx*.78+mapNoise(i*5)*forest.rx*1.56), fy=H*(forest.cy-forest.ry*.82+mapNoise(i*5+1)*forest.ry*1.62);
-    const sway = Math.sin(time * .72 + i * 1.9) * (.45 + mapNoise(i+72) * .8);
-    wCtx.fillStyle = i%3 ? (isDark ? '#234a3a' : '#3e654a') : (isDark ? '#315c45' : '#547654');
+  for (let i = 0; i < 20; i++) {
+    const fx = (forest.x + ((i*7919)%1000)/1000 * forest.w) * W;
+    const fy = (forest.y + ((i*6271)%1000)/1000 * forest.h) * H;
+    wCtx.fillStyle = isDark ? '#0a2a0a' : '#3a5a3a';
     wCtx.beginPath();
-    const r=2+mapNoise(i+22)*3; wCtx.ellipse(fx+sway,fy,r,r*.86,0,0,Math.PI*2);
+    wCtx.moveTo(fx, fy - 6);
+    wCtx.lineTo(fx - 3, fy + 2);
+    wCtx.lineTo(fx + 3, fy + 2);
     wCtx.fill();
   }
 
-  // Uplands get long grazing contours; the highlands get dry stone and escarpments.
-  wCtx.strokeStyle=isDark?'rgba(232,218,177,.17)':'rgba(82,70,49,.24)'; wCtx.lineWidth=1;
-  for(let i=0;i<8;i++){ const y=H*(.18+i*.045); wCtx.beginPath(); wCtx.moveTo(W*.53,y); wCtx.quadraticCurveTo(W*.66,y-12,W*.80,y+3); wCtx.stroke(); }
+  // Draw rocks in Highland Waste (deterministic positions)
   const waste = TERRITORIES[4];
-  for (let i = 0; i < 34; i++) {
-    const rx=W*(waste.cx-waste.rx*.72+mapNoise(i*9)*waste.rx*1.45), ry=H*(waste.cy-waste.ry*.82+mapNoise(i*9+3)*waste.ry*1.62);
-    wCtx.fillStyle = isDark ? '#5f625f' : '#716b64';
+  for (let i = 0; i < 12; i++) {
+    const rx = (waste.x + 0.02 + ((i*4967)%1000)/1000 * (waste.w - 0.04)) * W;
+    const ry = (waste.y + 0.05 + ((i*3571)%1000)/1000 * (waste.h - 0.1)) * H;
+    wCtx.fillStyle = isDark ? '#2a2a30' : '#8a8a90';
     wCtx.beginPath();
-    wCtx.arc(rx, ry, 1 + mapNoise(i+33)*3, 0, Math.PI * 2);
+    wCtx.arc(rx, ry, 2 + ((i*2137)%1000)/1000 * 3, 0, Math.PI * 2);
     wCtx.fill();
   }
 
-  drawFlowingRiver(wCtx, W, H, palette, time);
+  // Draw river in delta
+  const delta = TERRITORIES[0];
+  wCtx.strokeStyle = isDark ? '#1a4a5a' : '#5a8aaa';
+  wCtx.lineWidth = 2;
+  wCtx.beginPath();
+  const rx0 = (delta.x + delta.w * 0.3) * W;
+  wCtx.moveTo(rx0, delta.y * H);
+  wCtx.quadraticCurveTo(rx0 + 10, (delta.y + delta.h * 0.5) * H, rx0 - 5, (delta.y + delta.h) * H);
+  wCtx.stroke();
 
-  // Names are restrained survey marks: present for orientation, never UI labels pasted on top.
-  mapLabel(wCtx,TERRITORIES[3].name,W*.18,H*.12,isDark);
-  mapLabel(wCtx,TERRITORIES[2].name,W*.66,H*.16,isDark);
-  mapLabel(wCtx,TERRITORIES[4].name,W*.86,H*.10,isDark);
-  mapLabel(wCtx,TERRITORIES[1].name,W*.43,H*.77,isDark);
-  mapLabel(wCtx,TERRITORIES[0].name,W*.16,H*.88,isDark);
-
-  mapRoad(wCtx, [[W*.11,H*.23],[W*.29,H*.34],[uniX,uniY],[W*.67,H*.31],[W*.84,H*.38]],isDark);
-  mapRoad(wCtx, [[uniX,uniY],[W*.29,H*.73],[W*.18,H*.79]],isDark);
-
-  // The academy sprite anchors the university compound at its established location.
-  const campus=52+Math.min(22,inst.capacity*.12);
-  const uniSize = 144;
-  wCtx.drawImage(uniImg, uniX - uniSize / 2, uniY - uniSize / 2, uniSize, uniSize);
-  mapLabel(wCtx,'THE UNIVERSITY',uniX,uniY+campus*.62,isDark);
+  // Draw university building
+  const uniX = W * .38, uniY = H * .40;
+  const uniW = 72, uniH = 72;
+  const uniSprite = spriteImages['university'];
+  if (uniSprite?.complete && uniSprite.naturalWidth > 0) {
+    wCtx.drawImage(uniSprite, uniX, uniY - 12, uniW, uniH);
+  } else {
+    wCtx.fillStyle = isDark ? '#1a2028' : '#b0a898';
+    wCtx.fillRect(uniX, uniY, 60, 40);
+    wCtx.fillStyle = isDark ? '#2a1a18' : '#8a6a58';
+    wCtx.beginPath();
+    wCtx.moveTo(uniX - 4, uniY);
+    wCtx.lineTo(uniX + 30, uniY - 18);
+    wCtx.lineTo(uniX + 64, uniY);
+    wCtx.fill();
+  }
+  // Label
+  wCtx.fillStyle = isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.25)';
+  wCtx.font = 'italic 10px Georgia, serif';
+  wCtx.fillText('The Academy', uniX + 4, uniY + uniH + 2);
 
   // Portal at the edge
-  const portalX = W * 0.88, portalY = H * 0.63;
-  const portalSize = 96;
-  wCtx.drawImage(portalImg, portalX - portalSize / 2, portalY - portalSize / 2, portalSize, portalSize);
+  const portalX = W * 0.88, portalY = H * 0.55;
+  const portalSprite = spriteImages['portal'];
+  if (portalSprite?.complete && portalSprite.naturalWidth > 0) {
+    wCtx.drawImage(portalSprite, portalX - 20, portalY - 20, 40, 40);
+  } else {
+    wCtx.save();
+    const glow = isDark ? 'rgba(166,146,236,0.4)' : 'rgba(74,53,133,0.3)';
+    wCtx.fillStyle = glow;
+    wCtx.beginPath();
+    wCtx.ellipse(portalX, portalY, 8, 16, 0, 0, Math.PI * 2);
+    wCtx.fill();
+    wCtx.strokeStyle = isDark ? '#A692EC' : '#6a5a8a';
+    wCtx.lineWidth = 1.5;
+    wCtx.stroke();
+    wCtx.restore();
+  }
   wCtx.fillStyle = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)';
-  wCtx.font = '8px ui-monospace, monospace'; wCtx.fillText('THE GATE', portalX - 17, portalY + 25);
+  wCtx.font = '8px system-ui';
+  wCtx.fillText('portal', portalX - 10, portalY + 28);
 
-  // Knowledge circulates around the archive rather than sitting as an icon.
-  for (const light of formLight) for (let p = 0; p < Math.min(4, 1 + Math.ceil(light.nodes / 5)); p++) {
-    const orbit = time * (.18 + p * .025) + p * 2.1 + light.form.length;
-    const px = uniX + Math.sin(orbit) * (22 + p * 12), py = uniY + Math.cos(orbit * 1.19) * (15 + p * 9);
-    wCtx.fillStyle = light.hue; wCtx.globalAlpha = .12 + light.share * .28;
-    wCtx.beginPath(); wCtx.arc(px, py, 1 + light.share * 2, 0, Math.PI * 2); wCtx.fill();
+  // Knowledge particles — faint dots drifting, colored by form
+  const formHues = ['#B8A866','#5BA0C8','#9AAAB4','#C87070','#6BA84E','#E89050','#A494C4','#46A98D','#CC8450','#9090A4','#7070A0','#B8A870','#A692EC','#7099D8'];
+  for (const c of kCells) {
+    if (!c.live || c.nodesKnown < 1) continue;
+    const formIdx = kCells.indexOf(c) % 14;
+    const hue = formHues[formIdx] || '#888';
+    for (let p = 0; p < Math.min(c.nodesKnown, 3); p++) {
+      const px = uniX + Math.sin(worldTick * 0.01 + formIdx + p * 2) * (40 + p * 20) + uniW / 2;
+      const py = uniY + Math.cos(worldTick * 0.013 + formIdx * 0.7 + p) * (30 + p * 15) + uniH / 2;
+      wCtx.fillStyle = hue;
+      wCtx.globalAlpha = 0.25;
+      wCtx.beginPath();
+      wCtx.arc(px, py, 1.5, 0, Math.PI * 2);
+      wCtx.fill();
+      wCtx.globalAlpha = 1;
+    }
   }
 
-  // Professors (and active teachers) make a small, legible social geometry.
-  const conversants = worldMages.filter(wm => wm.role === 2 || wm.goal === 3 || wm.goal === 4);
-  wCtx.save(); wCtx.strokeStyle = isDark ? 'rgba(223,192,120,.34)' : 'rgba(111,82,39,.28)'; wCtx.lineWidth = .65;
-  for (let i = 0; i + 1 < conversants.length; i += 2) { wCtx.beginPath(); wCtx.moveTo(conversants[i].x, conversants[i].y); wCtx.lineTo(conversants[i+1].x, conversants[i+1].y); wCtx.stroke(); }
-  wCtx.restore();
-
-  // Draw species-specific mage sprites.
-  for (const wm of worldMages) {
-    const stride=Math.sin(time*1.8+wm.phase)*1.2;
-    wCtx.globalAlpha = .94;
-    const img = spriteImages[wm.species];
-    const spriteSize = [20, 20, 18, 28, 14, 22][wm.species] || 20;
-    wCtx.drawImage(img, wm.x - spriteSize / 2, wm.y + stride * .25 - spriteSize / 2, spriteSize, spriteSize);
-    // A working scriptorium catches the light like a pen stroke; research seeks upward.
-    if (wm.goal === 5) {
-      const ink = .25 + .55 * Math.max(0, Math.sin(time * 5 + wm.phase));
-      wCtx.strokeStyle = isDark ? `rgba(235,218,160,${ink})` : `rgba(92,66,33,${ink})`; wCtx.lineWidth = .7;
-      wCtx.beginPath(); wCtx.moveTo(wm.x-4,wm.y+2); wCtx.quadraticCurveTo(wm.x,wm.y-3,wm.x+4,wm.y+1); wCtx.stroke();
+  // Draw mages as sprites (fallback to dots if not loaded)
+  for (let mi = 0; mi < worldMages.length; mi++) {
+    const wm = worldMages[mi];
+    // speciesId is a content id, not an index into the sprite list.
+    const speciesName = vocab.speciesById.get(wm.species)?.id ?? 'human';
+    const sprite = spriteImages[speciesName + '-south'];
+    const sz = speciesName === 'gnome' ? 14 : speciesName === 'draconic' ? 22 : 18;
+    if (sprite?.complete && sprite.naturalWidth > 0) {
+      wCtx.globalAlpha = 0.9;
+      wCtx.drawImage(sprite, wm.x - sz / 2, wm.y - sz, sz, sz);
+    } else {
+      const col = SPECIES_COLORS[SPRITE_NAMES.indexOf(speciesName)] || '#aaa';
+      wCtx.fillStyle = col;
+      wCtx.globalAlpha = 0.9;
+      wCtx.beginPath();
+      wCtx.arc(wm.x, wm.y, 3, 0, Math.PI * 2);
+      wCtx.fill();
     }
-    if ((wm.goal === 1 || wm.goal === 2) && Math.sin(time*2.7+wm.phase)>.76) {
+    // Research spark (deterministic timing)
+    if (wm.goal === 1 && ((worldTick + mi * 17) % 33) === 0) {
       wCtx.fillStyle = isDark ? '#12B8C6' : '#0a8a98';
       wCtx.globalAlpha = 0.7;
       wCtx.beginPath();
-      wCtx.arc(wm.x + Math.cos(time*1.4+wm.phase)*5, wm.y - 5, 1.2, 0, Math.PI * 2);
+      wCtx.arc(wm.x + Math.sin(mi * 3.7) * 4, wm.y - sz - 4, 1.5, 0, Math.PI * 2);
       wCtx.fill();
     }
     wCtx.globalAlpha = 1;
   }
 
-  // Every advancing month has a visible downbeat. Real completions make it ring brighter.
-  const pulseAge = time - worldMotion.pulseAt;
-  if (pulseAge >= 0 && pulseAge < 1.2) {
-    const t = pulseAge / 1.2, r = 18 + t * Math.max(68, campus * 1.5);
-    const completion = worldMotion.pulseKind === 'completion';
-    wCtx.save(); wCtx.globalAlpha = (1-t) * (completion ? .34 : .15); wCtx.strokeStyle = completion ? '#d8c36d' : palette.river; wCtx.lineWidth = 1.2;
-    wCtx.beginPath(); wCtx.arc(uniX,uniY,r,0,Math.PI*2); wCtx.stroke(); wCtx.restore();
-    if (pulseAge < .32 && completion) {
-      wCtx.save(); wCtx.globalAlpha = (1-pulseAge/.32)*.8; wCtx.fillStyle='#f3d37a';
-      for(let i=0;i<8;i++){ const a=i*Math.PI/4+time; wCtx.fillRect(uniX+Math.cos(a)*22,uniY+Math.sin(a)*16,1.5,1.5); } wCtx.restore();
-    }
-  }
-
-  // Cartouche: the map's factual complement, without dashboard clutter.
-  wCtx.fillStyle=isDark?'rgba(10,16,15,.72)':'rgba(244,237,213,.72)'; wCtx.fillRect(10,H-31,Math.min(310,W-20),21);
-  wCtx.strokeStyle=isDark?'rgba(224,207,164,.30)':'rgba(71,60,39,.28)'; wCtx.strokeRect(10.5,H-30.5,Math.min(310,W-20)-1,20);
-  wCtx.fillStyle=palette.ink; wCtx.font='9px ui-monospace, monospace';
-  wCtx.fillText(`${worldMages.length} MAGES  ·  ${inst.libraryDepth} NODES  ·  ${inst.grimoires} GRIMOIRES`,17,H-17);
-  mapLabel(wCtx,'FIVE TERRITORIES · ONE CIVILIZATION',W*.50,H-12,isDark);
+  // Stats overlay bottom-left
+  wCtx.fillStyle = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)';
+  wCtx.font = '10px ui-monospace, monospace';
+  wCtx.fillText(`${worldMages.length} mages · ${inst.libraryDepth} nodes in the library · ${inst.grimoires} grimoires · click a figure to see who she is`, 10, H - 10);
+  // Where each sprite was drawn, for the click handler below.
+  worldCanvas._hits = worldMages.map((wm) => {
+    const sz = (vocab.speciesById.get(wm.species)?.id === 'gnome') ? 14 : (vocab.speciesById.get(wm.species)?.id === 'draconic') ? 22 : 18;
+    return { handle: wm.handle, x: wm.x, y: wm.y - sz / 2, r: Math.max(8, sz / 2 + 2) };
+  });
 
   // Animate
-  if (state.tab === 'world') requestAnimationFrame(() => renderWorld(f));
+  // One animation chain, not one more per repaint.
+  cancelAnimationFrame(worldCanvas._raf);
+  if (state.tab === 'world') worldCanvas._raf = requestAnimationFrame(() => renderWorld(session.last()));
 }
+
+// ================================================================ RAIDS
+// The Raids tab, raid reports and the inbound alarm (raid-panel.js). Its
+// reads of other universes go to their public routes with no token; its one
+// write is `act`, to this universe.
+raids = mountRaids({
+  session,
+  universeId,
+  host: el('raids-host'),
+  reports: el('raid-reports'),
+  tab: el('raids-tab'),
+  act,
+  vocab,
+  isBusy: () => state.busy,
+  isEnded: () => state.ended,
+  onFeed: (tick, text, inbound) => {
+    pushFeed({ tick, type: inbound ? 'raid-in' : 'raid', key: text, text: () => text });
+    renderFeed();
+  },
+});
 
 // ================================================================ INITIAL PAINT
 paint();

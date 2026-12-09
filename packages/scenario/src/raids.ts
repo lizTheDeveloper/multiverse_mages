@@ -91,8 +91,10 @@ import {
 } from '@mm/rules-raid';
 import type { ActionEconomyReport, RaidParticipant, RaidTuning } from '@mm/rules-raid';
 import type { AblationMask } from '@mm/coordination';
+import { settleRaidCasualties } from '@mm/coordination';
 import type { ContentCatalogue } from '@mm/agent-api';
 import {
+  OBJECTIVE_STATUS,
   TERMINAL_REASON,
   captureRuleset,
   findUniverse,
@@ -158,6 +160,33 @@ export interface RaidRecord {
    */
   readonly nodesTakenByAttacker: number;
   /**
+   * Every objective on the field and how it ended — `OBJECTIVE_KIND` and
+   * `OBJECTIVE_STATUS` values, in the raid's own order. Raid-relative.
+   *
+   * The victor is decided by objective value taken, not by nodes, and not by
+   * how the raid ended: an attacker who captures a university and walks home
+   * with no new node has won. Without this a report could say only *that* the
+   * attackers won, and two withdrawals with zero casualties and zero nodes
+   * read as one raid won and one lost for no visible reason (playtest round 4).
+   * Carried as the two enum values only; `value` is a tuning number.
+   */
+  readonly objectives: readonly { readonly kind: number; readonly status: number }[];
+  /**
+   * Mages each side lost for good, `[attacker, defender]` by `RAID_SIDE`.
+   * Raid-relative, unlike {@link RaidRecord.localCasualties}: the record a
+   * defender's page reads is the attacker's, and without the defender's half
+   * it could only say "watch your population" (playtest round 4).
+   */
+  readonly casualtiesBySide: readonly [number, number];
+  /** Nodes the defending universe no longer has any instance of. Raid-relative. */
+  readonly nodesLostByDefender: number;
+  /**
+   * Knowledge instances that left the defender, by verb — a mind read
+   * (`copied`), a grimoire carried off (`moved`), a book burned (`destroyed`) —
+   * counting only thefts a raider brought home; burning needs no one to.
+   */
+  readonly knowledgeTaken: { readonly copied: number; readonly moved: number; readonly destroyed: number };
+  /**
    * Mid-raid ruleset changes this god actually made, and the favor they cost.
    *
    * The seam's own instrument. Unmasking actions 1–4 and routing them to
@@ -179,8 +208,35 @@ export interface RaidRecord {
   /**
    * `permits()` refusals at the resolution choke point. The 0.7.0 zero-occurrence
    * claim; must read zero across every raid of every run.
+   *
+   * **A tripwire, not a measure of §3.** The legal-node mask removes forbidden
+   * nodes before any combatant can choose one, so this is zero whenever that
+   * mask works. What the host ruleset actually took away is
+   * {@link raiderNodesForbiddenByHost}.
    */
   readonly forbiddenCastsBlocked: number;
+  /**
+   * **§3 at work:** nodes the raiders could cast at home that the host's frozen
+   * ruleset forbids, summed over fielded raiders at portal open. They never
+   * reach a raider's hand inside the host. Added 2026-10-09: the round-4
+   * playtest read `forbiddenCastsBlocked`'s zeros as "the host rules never
+   * mattered", while two lobby squares that differ masked about 84 % of a
+   * warband's kit.
+   */
+  readonly raiderNodesForbiddenByHost: number;
+  /**
+   * **Why the victor is the victor.** `victorOf` gives the attacker the raid
+   * iff the objective value she took reaches the victory threshold of the
+   * total — no roll, no hit points. An attacker who captures the archmage and
+   * walks home wins with nothing carried and nobody killed; one who walks home
+   * having taken nothing loses. Round 4 saw identical-looking withdrawals
+   * (2 fielded, 2 withdrew, 0 lost, 0 taken) go once each way. {@link objectives}
+   * says which objectives fell; these two carry the values the rule compares,
+   * so a reader can recompute the victor from the record alone. Added
+   * 2026-10-09; report-only.
+   */
+  readonly objectiveValueTaken: number;
+  readonly objectiveValueTotal: number;
   /**
    * **What happened inside the raid**, carried across the boundary rather than
    * recomputed on the far side of it.
@@ -270,6 +326,71 @@ export interface RaidSystemDeps {
   readonly engagementPolicy?: EngagementPolicy | undefined;
   /** The catalogue the mid-raid mask prices against. Absent means structure only. */
   readonly maskCatalogue?: ContentCatalogue | undefined;
+  /**
+   * Live universes on the other side of the portal, or absent for the headless
+   * build. Absent is byte-identical to the build before the seam existed: every
+   * branch below that reads this field is guarded on `=== undefined` first.
+   */
+  readonly peers?: PeerPortals | undefined;
+}
+
+/**
+ * The other universes in a bubble, as portal seats (`vision.md` §8b).
+ *
+ * Present, it **replaces** the headless stand-in rather than adding to it:
+ * a seat's raid builds no `buildRival` universe, and the inbound arrival roll is
+ * off, because an inbound raid now arrives when a peer's god opens one. What
+ * this does not give is replay: a peer's write-back lands in that universe's
+ * state from outside its own step, so neither universe's action log alone
+ * reproduces it. `pvp-server`'s snapshot exchange is what closes that.
+ */
+export interface PeerPortals {
+  /** Seat ids action 14 may target. Fixed for the scenario's life. */
+  readonly seats: readonly number[];
+  /** The live universe in a seat, or `undefined` when the seat is empty or its universe ended. */
+  participant(seat: number): RaidParticipant | undefined;
+  /** An outbound raid against a seat resolved, so the host can tell the defender. */
+  onOutbound?(seat: number, record: RaidRecord): void;
+  /**
+   * Interned ids of the species alive in a seat's universe, or `undefined` for
+   * an empty or ended seat. Optional: absent, the scenario reads them from
+   * {@link participant}'s world, which is correct and costs a knowledge-index
+   * rebuild per seat per ask — a host that holds the states already should
+   * answer directly. Action 16's roster is built from this
+   * (`invitation.ts`): a second species arrives only from a seat that holds it.
+   */
+  speciesIn?(seat: number): readonly number[] | undefined;
+}
+
+/**
+ * A universe's live state in the shape `openPortal` reads, or `undefined` when
+ * it holds no universe or that universe has ended.
+ */
+export function participantOf(state: SimState, content: ReferenceContent): RaidParticipant | undefined {
+  const universe = findUniverse(state);
+  if (universe === 0) return undefined;
+  if (readUniverse(state, universe).terminalReason !== TERMINAL_REASON.none) return undefined;
+  const ruleset = captureRuleset(state, universe);
+  return {
+    world: state,
+    // `fromState`, never the bare constructor: the constructor builds an
+    // empty existence index, and a raid that destroyed an instance the index
+    // had never seen would trip `NodeExistenceIndex.remove`'s divergence
+    // guard on the first library it burned.
+    // The exclusion resolver is passed here for the reason `rules-magic`'s
+    // `exclusions.test.ts` names: theft writes straight into a thief's mind,
+    // so a raid subsystem built without it would let a raider acquire the one
+    // school her own holdings forbid (`vision.md` §4b).
+    knowledge: KnowledgeSubsystem.fromState(state, content.deps.catalog.nodeCount, content.deps.cells),
+    ruleset,
+    // Host and home are the same tradition for the local side of an inbound
+    // raid, and differ only if a rival ever holds another. Resolved through
+    // the same split either way, so the one code path is the tested one.
+    hooks: resolvePortalHooks(
+      portalHookSet(ruleset.traditionId, ruleset.traditionId, traditionTableFrom(content.registry)),
+    ),
+    speciesOf: requiredSpeciesOf(content.registry),
+  };
 }
 
 /**
@@ -284,8 +405,7 @@ export interface RaidSystemDeps {
  */
 export function raidSystem(deps: RaidSystemDeps): System {
   const { content, constants } = deps;
-  const traditions = traditionTableFrom(content.registry);
-  const targets = portalTargetIds(constants);
+  const targets = deps.peers?.seats ?? portalTargetIds(constants);
   const portalCost = content.deps.god?.content.costs.byAction[OPEN_PORTAL_ACTION] ?? 0;
 
   return {
@@ -322,7 +442,10 @@ export function raidSystem(deps: RaidSystemDeps): System {
       if (outboundTarget !== 0) {
         targetId = outboundTarget;
         outbound = true;
-      } else if (worldTick - lastRaidWorldTick(deps) >= constants.inboundCooldownWorldTicks) {
+      } else if (
+        deps.peers === undefined &&
+        worldTick - lastRaidWorldTick(deps) >= constants.inboundCooldownWorldTicks
+      ) {
         // The arrival process. One draw, always taken, whether or not it fires:
         // a draw taken conditionally would make the stream's position depend on
         // the cooldown, and two runs differing only in when they were last
@@ -334,7 +457,7 @@ export function raidSystem(deps: RaidSystemDeps): System {
 
       if (targetId === 0) return;
 
-      const local = localParticipant(ctx.state, deps, universe);
+      const local = localParticipant(ctx.state, deps);
 
       if (outbound) {
         const gate = portalGate({
@@ -361,68 +484,50 @@ export function raidSystem(deps: RaidSystemDeps): System {
       // mixed with the target so two rivals raided on one tick differ.
       const raidSeed = (nextBounded(stream, 0x1_0000_0000) ^ (targetId * 0x9e37)) >>> 0;
 
-      const rival = buildRival({
-        runSeed: ctx.state.rootSeed,
-        targetId,
-        content,
-        schema: deps.schema,
-        // §4a splits the hooks across the portal: `cast` and `cost` follow the
-        // host. For an inbound raid this universe is the host, so the rival's
-        // hooks resolve against the tradition this universe currently holds —
-        // which god action 13 may have changed since tick zero.
-        hostTraditionId: outbound ? content.traditionId : local.ruleset.traditionId,
-        // The loot shelf is keyed on what *this* universe's god forbids, which
-        // is a fact about this universe and not about the rival — so it is
-        // captured here, at the portal, alongside the tradition. It is the same
-        // snapshot arbitration uses, so a shelf can never be stocked against a
-        // ruleset the raid does not then enforce.
-        localRuleset: local.ruleset,
-        constants,
-      });
+      const rival =
+        deps.peers === undefined
+          ? buildRival({
+              runSeed: ctx.state.rootSeed,
+              targetId,
+              content,
+              schema: deps.schema,
+              // §4a splits the hooks across the portal: `cast` and `cost` follow the
+              // host. For an inbound raid this universe is the host, so the rival's
+              // hooks resolve against the tradition this universe currently holds —
+              // which god action 13 may have changed since tick zero.
+              hostTraditionId: outbound ? content.traditionId : local.ruleset.traditionId,
+              // The loot shelf is keyed on what *this* universe's god forbids, which
+              // is a fact about this universe and not about the rival — so it is
+              // captured here, at the portal, alongside the tradition. It is the same
+              // snapshot arbitration uses, so a shelf can never be stocked against a
+              // ruleset the raid does not then enforce.
+              localRuleset: local.ruleset,
+              constants,
+            }).participant
+          : deps.peers.participant(targetId);
+      if (rival === undefined) return;
 
-      resolveOneRaid({
+
+      const record = resolveOneRaid({
         deps,
         local,
-        rival: rival.participant,
+        rival,
         outbound,
         raidSeed,
         worldTick,
         raidId: deps.raidsSoFar().length + 1,
         attackerFavorCost: outbound ? portalCost : 0,
       });
+      if (outbound) deps.peers?.onOutbound?.(targetId, record);
     },
   };
 
-  /** This universe, in the shape `openPortal` reads. */
+  /** This universe, in the shape `openPortal` reads. Its terminal state was checked above. */
   function localParticipant(
     state: SimState,
     input: RaidSystemDeps,
-    universe: EntityHandle,
   ): RaidParticipant {
-    const ruleset = captureRuleset(state, universe);
-    const speciesOf = requiredSpeciesOf(input.content.registry);
-    return {
-      world: state,
-      // `fromState`, never the bare constructor: the constructor builds an
-      // empty existence index, and a raid that destroyed an instance the index
-      // had never seen would trip `NodeExistenceIndex.remove`'s divergence
-      // guard on the first library it burned.
-      // The exclusion resolver is passed here for the reason `rules-magic`'s
-      // `exclusions.test.ts` names: theft writes straight into a thief's mind,
-      // so a raid subsystem built without it would let a raider acquire the one
-      // school her own holdings forbid (`vision.md` §4b).
-      knowledge: KnowledgeSubsystem.fromState(
-        state,
-        input.content.deps.catalog.nodeCount,
-        input.content.deps.cells,
-      ),
-      ruleset,
-      // Host and home are the same tradition for the local side of an inbound
-      // raid, and differ only if a rival ever holds another. Resolved through
-      // the same split either way, so the one code path is the tested one.
-      hooks: resolvePortalHooks(portalHookSet(ruleset.traditionId, ruleset.traditionId, traditions)),
-      speciesOf,
-    };
+    return participantOf(state, input.content) as RaidParticipant;
   }
 }
 
@@ -469,7 +574,7 @@ function resolveOneRaid(input: {
   readonly worldTick: number;
   readonly raidId: number;
   readonly attackerFavorCost: number;
-}): void {
+}): RaidRecord {
   const { deps, local, rival, outbound } = input;
   const attacker = outbound ? local : rival;
   const host = outbound ? rival : local;
@@ -543,6 +648,16 @@ function resolveOneRaid(input: {
   }
 
   const applied = applyRaidOutcome(raid, outcome);
+  // The half of a death `rules-raid` cannot reach: goal, lessons, workings and
+  // affiliation are `coordination`'s. Both worlds, before anything reads them.
+  settleRaidCasualties(
+    attacker.world,
+    outcome.casualties.filter((c) => c.side === ATTACKER).map((c) => c.mageId),
+  );
+  settleRaidCasualties(
+    host.world,
+    outcome.casualties.filter((c) => c.side === DEFENDER).map((c) => c.mageId),
+  );
   closePortal(raid);
 
   const localSideValue = outbound ? ATTACKER : DEFENDER;
@@ -551,7 +666,7 @@ function resolveOneRaid(input: {
     if (casualty.side === localSideValue) localCasualties += 1;
   }
 
-  deps.onRaid({
+  const record: RaidRecord = {
     raidId: input.raidId,
     raidSeed: input.raidSeed,
     worldTick: input.worldTick,
@@ -567,6 +682,17 @@ function resolveOneRaid(input: {
     raidersWithdrawn: outcome.raidersWithdrawn,
     raidersStranded: outcome.raidersStranded,
     nodesTakenByAttacker: countOf(applied.nodesGainedByRaider),
+    objectives: outcome.objectives.map((o) => ({ kind: o.kind, status: o.status })),
+    casualtiesBySide: [
+      outcome.casualties.filter((c) => c.side === ATTACKER).length,
+      outcome.casualties.filter((c) => c.side === DEFENDER).length,
+    ],
+    nodesLostByDefender: countOf(applied.nodesLostByHost),
+    knowledgeTaken: {
+      copied: outcome.knowledgeMovements.filter((m) => m.verb === 'copied' && !m.forfeited).length,
+      moved: outcome.knowledgeMovements.filter((m) => m.verb === 'moved' && !m.forfeited).length,
+      destroyed: outcome.knowledgeMovements.filter((m) => m.verb === 'destroyed').length,
+    },
     // `nodesLostByHost` is the host's loss and `nodesGainedByRaider` the
     // attacker's gain, both computed by the write-back rather than by
     // `resolveRaid`, which hardcodes both to `[]`.
@@ -574,10 +700,17 @@ function resolveOneRaid(input: {
     nodesGainedLocally: outbound ? countOf(applied.nodesGainedByRaider) : 0,
     attackerFavorCost: input.attackerFavorCost,
     forbiddenCastsBlocked: outcome.forbiddenCastsBlocked,
+    raiderNodesForbiddenByHost: raid.arbiter.maskedByHost(ATTACKER),
+    objectiveValueTaken: outcome.objectives
+      .filter((o) => o.status !== OBJECTIVE_STATUS.held)
+      .reduce((sum, o) => sum + o.value, 0),
+    objectiveValueTotal: outcome.objectives.reduce((sum, o) => sum + o.value, 0),
     // Passed through untouched. `resolveRaid` froze it at resolution and this
     // layer neither normalises nor re-sides it; see the field's own note.
     actionEconomy: outcome.actionEconomy,
-  });
+  };
+  deps.onRaid(record);
+  return record;
 }
 
 function countOf(nodes: readonly ContentId[]): number {

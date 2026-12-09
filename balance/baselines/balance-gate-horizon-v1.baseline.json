@@ -1,47 +1,48 @@
 {
   "baselineFormatVersion": 1,
   "configurationHash": "aa74eef219106c40a8253e9a23c28911cd09f244ce05cd104ee3bd0c8cbea191",
-  "contentHash": "4d9792026bd02bcc67fa3dd9df666b0a7622043155b5de3e4ec9d7736a2ccaa9",
+  "contentHash": "28af371ef7b6f1c3b6a630e9df83298544413355dc4178b0c9a85ce062719b5a",
   "kind": "gate",
   "metrics": [
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceGrimoires","sampleSize":200,"standardError":9.04397552890027,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":27.131926586700814,"unit":"grimoires","value":353.485},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceKnowledgeInstances","sampleSize":200,"standardError":22.67637236807312,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":68.02911710421937,"unit":"instances","value":1634.065},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceLibraryDepth","sampleSize":200,"standardError":1.389593796174748,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":4.168781388524244,"unit":"nodes","value":24.565},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceLivingMages","sampleSize":200,"standardError":0.2700444030003895,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":0.8101332090011686,"unit":"mages","value":52.615},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceNodesGained","sampleSize":200,"standardError":0.7629888864304161,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":2.288966659291248,"unit":"nodes","value":91.57},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceNodesGainedFinalQuarter","sampleSize":200,"standardError":0.30435696684207203,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":0.9130709005262161,"unit":"nodes","value":12.755},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceNodesKnown","sampleSize":200,"standardError":0.7629888864304161,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":2.288966659291248,"unit":"nodes","value":94.07},
-    {"aggregation":"max","definitionVersion":1,"metricId":"referencePeakPopulation","sampleSize":200,"standardError":10.944999999999984,"standardErrorMethod":"jackknife","status":"measured","tolerance":32.83499999999995,"unit":"people","value":326},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referencePopulation","sampleSize":200,"standardError":1.14972889439739,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":3.44918668319217,"unit":"people","value":180.59},
-    {"aggregation":"mean","definitionVersion":1,"metricId":"referencePopulationChange","sampleSize":200,"standardError":1.14972889439739,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":3.44918668319217,"unit":"people","value":36.59}
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceGrimoires","sampleSize":200,"standardError":8.884774094724397,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":26.65432228417319,"unit":"grimoires","value":347.765},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceKnowledgeInstances","sampleSize":200,"standardError":25.758937482048474,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":77.27681244614541,"unit":"instances","value":1590.08},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceLibraryDepth","sampleSize":200,"standardError":1.367014846970118,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":4.101044540910354,"unit":"nodes","value":25.46},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceLivingMages","sampleSize":200,"standardError":0.4032887758600453,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":1.2098663275801358,"unit":"mages","value":49.13},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceNodesGained","sampleSize":200,"standardError":0.814277568881566,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":2.442832706644698,"unit":"nodes","value":91.84},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceNodesGainedFinalQuarter","sampleSize":200,"standardError":0.4353921525827173,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":1.3061764577481518,"unit":"nodes","value":14.01},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referenceNodesKnown","sampleSize":200,"standardError":0.814277568881566,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":2.442832706644698,"unit":"nodes","value":94.34},
+    {"aggregation":"max","definitionVersion":1,"metricId":"referencePeakPopulation","sampleSize":200,"standardError":17.910000000000014,"standardErrorMethod":"jackknife","status":"measured","tolerance":53.73000000000005,"unit":"people","value":331},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referencePopulation","sampleSize":200,"standardError":1.205083831447558,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":3.615251494342674,"unit":"people","value":182.345},
+    {"aggregation":"mean","definitionVersion":1,"metricId":"referencePopulationChange","sampleSize":200,"standardError":1.205083831447558,"standardErrorMethod":"stratified-by-cell","status":"measured","tolerance":3.615251494342674,"unit":"people","value":38.345}
   ],
   "notes": [
-    "This is a pre-0.5.0 measurement on a degenerate universe (single-species per arm, scripted strategies). It is not a balance claim; release-plan.md forbids balance claims before 0.5.0."
+    "This is a pre-0.5.0 measurement on a degenerate universe (single-species per arm, scripted strategies). It is not a balance claim; release-plan.md forbids balance claims before 0.5.0.",
+    "Still pre-0.5.0: a measurement, not a balance claim. Re-recorded by the raid-tuning PR; see its body for the survey tables and the falsifiable claim."
   ],
   "provenance": {
-    "buildVersion": "0.3.0",
-    "contentHash": "6f7b87f56e40c3cbeb4305ff2fdfb442",
+    "buildVersion": "0.9.0",
+    "contentHash": "f554ed8acc726e6032b658a49e98c107",
     "metricDefinitionVersions": {"ascensionRate":1,"capitalSnowball":1,"combatActionEconomy":1,"combatThresholdEfficiency":1,"illegalActionRate":1,"inboundRaidTempoLoss":1,"knowledgeHalfLife":1,"libraryDependence":1,"lossShockRecovery":1,"materialGradeProfile":1,"prestigeAdvantage":2,"raidInitiationCost":1,"raidLengthDistribution":1,"referenceConservationBreaches":1,"referenceGrimoires":1,"referenceKnowledgeInstances":1,"referenceLibraryDepth":1,"referenceLivingMages":1,"referenceNodesGained":1,"referenceNodesGainedFinalQuarter":1,"referenceNodesKnown":1,"referencePeakPopulation":1,"referencePopulation":1,"referencePopulationChange":1,"roleAssignmentDemographicCost":1,"speciesCellOccupancy":1,"speciesGridVersatility":1,"timeToTierBySpecies":1,"winRateByPrimitive":2,"worshipSnowball":2},
     "observationLayoutDigest": "46182c35d829b205",
     "observationSchemaVersion": 1,
     "rngRegistryHash": "50bf1a07d2c80ac6d2e8bf3b048f7d6db17fd6f5326c61aee721c0efdc9a6ef3"
   },
-  "rationale": "material-economy (tasks 1-6) added material costs. Horizon gate sees content change through yields.",
+  "rationale": "Raid loot follow-up of 2026-10-09 (branch raid-loot-followup at 83bb45a3, over main fd8a02f0). CODE: the headless stand-in rival's library now shelves one book of every node its founders hold (its curriculum), after the foreign books, so outbound raids on stand-ins can carry books home (before: 0 in every measured raid, because the reference universe forbids no cell and the foreign shelf was empty); theft and exposure now write the node at the research-default mastery 256 instead of 0, which the decay sweep destroyed the next tick. Every gated run is raided by and raids stand-ins, so the movement is that behaviour landing on purpose, not a regression.",
   "rootSeed": 20260811,
   "runCount": 200,
   "supersededDeltas": [
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referenceGrimoires","previousValue":353.485,"value":353.485},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referenceKnowledgeInstances","previousValue":1634.065,"value":1634.065},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referenceLibraryDepth","previousValue":24.565,"value":24.565},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referenceLivingMages","previousValue":52.615,"value":52.615},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referenceNodesGained","previousValue":91.57,"value":91.57},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referenceNodesGainedFinalQuarter","previousValue":12.755,"value":12.755},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referenceNodesKnown","previousValue":94.07,"value":94.07},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referencePeakPopulation","previousValue":326,"value":326},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referencePopulation","previousValue":180.59,"value":180.59},
-    {"delta":0,"deltaInStandardErrors":0,"metricId":"referencePopulationChange","previousValue":36.59,"value":36.59}
+    {"delta":-2.160000000000025,"deltaInStandardErrors":-0.23555593626602514,"metricId":"referenceGrimoires","previousValue":349.925,"value":347.765},
+    {"delta":2.0449999999998454,"deltaInStandardErrors":0.07611241759913792,"metricId":"referenceKnowledgeInstances","previousValue":1588.035,"value":1590.08},
+    {"delta":1.1000000000000014,"deltaInStandardErrors":0.8224733330302231,"metricId":"referenceLibraryDepth","previousValue":24.36,"value":25.46},
+    {"delta":-0.02499999999999858,"deltaInStandardErrors":-0.062156570444229835,"metricId":"referenceLivingMages","previousValue":49.155,"value":49.13},
+    {"delta":1.5700000000000074,"deltaInStandardErrors":1.9508013433610911,"metricId":"referenceNodesGained","previousValue":90.27,"value":91.84},
+    {"delta":0.20999999999999908,"deltaInStandardErrors":0.5393433263930139,"metricId":"referenceNodesGainedFinalQuarter","previousValue":13.8,"value":14.01},
+    {"delta":1.5700000000000074,"deltaInStandardErrors":1.9508013433610911,"metricId":"referenceNodesKnown","previousValue":92.77,"value":94.34},
+    {"delta":1,"deltaInStandardErrors":0.05911912503694943,"metricId":"referencePeakPopulation","previousValue":330,"value":331},
+    {"delta":0.41499999999999204,"deltaInStandardErrors":0.3524630307388716,"metricId":"referencePopulation","previousValue":181.93,"value":182.345},
+    {"delta":0.41499999999999915,"deltaInStandardErrors":0.35246303073887764,"metricId":"referencePopulationChange","previousValue":37.93,"value":38.345}
   ],
-  "supersedes": "d3df12aef3cfc47e95ec511787ec0dbf19ada6f2a2041a72c08f7b0f60353d7d",
+  "supersedes": "e801e320948c3eb2acf2a0058001e0604e6afe0dd5ca32a35a2788236d6abf28",
   "sweepId": "balance-gate-horizon-v1",
   "toleranceK": 3
 }

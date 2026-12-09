@@ -92,25 +92,74 @@ const BLIND_ARM_LINES: Readonly<Record<string, readonly string[]>> = {
   // final-quarter gain stabilised. The agency gate can now see a proportional
   // change on every arm line it carries.
   'balance/baselines/balance-gate-agency-v1.baseline.json': [],
-  // **Nine after the material-economy re-recording, 2026-09-06.** The set
-  // reshuffled: denial-warden's grimoire and knowledge lines left (the economy
-  // gave it something to spend), replaced by worship-maximizer and
-  // passive-control lines where the spread widened. The final-quarter node-gain
-  // metrics dominate — four of nine — because at the 2400-tick horizon a
-  // strategy that peaks early and coasts has a final quarter that is noise.
-  // `referencePeakPopulation@uniform-random-legal` joined because the
-  // random-legal arm's peak is now close enough to its tolerance that the gate
-  // cannot distinguish a proportional shift from sampling noise.
+  // **Thirteen after the MUL-117 re-record, 2026-09-23.** Re-recording the
+  // 200-year gate against the 0.9.0 build reshuffled the set, the same way the
+  // 2026-09-06 re-record did. `referencePeakPopulation@uniform-random-legal`
+  // left — the random-legal arm's peak moved clear of its tolerance — and the
+  // population arms grew: `referenceNodesGainedFinalQuarter@portal-rush`
+  // joined the final-quarter block (portal-rush now coasts for most of the run,
+  // so its last quarter is noise like the others'), and the
+  // `referencePopulation` / `referencePopulationChange` lines for
+  // `uniform-random-legal` and `worship-maximizer` — the two arms whose 200-year
+  // population is dominated by one lucky early boom, so a three-standard-error
+  // tolerance is a large multiple of their mean and the gate cannot separate a
+  // proportional shift from sampling noise there. The final-quarter node-gain
+  // metrics still dominate: five of thirteen. Tolerance is unchanged (k = 3);
+  // this is the arms moving under a fixed instrument, not the instrument
+  // moving.
+  // **Twelve after the S4 (`sim-playability`) re-record, 2026-10-08.** Feeding
+  // the populace (`laborObligation`) moved the population arms clear: the four
+  // `referencePopulation*` lines for `uniform-random-legal` and
+  // `worship-maximizer` left, because a fed universe's 200-year population is
+  // no longer one lucky boom. The library and instance lines of
+  // `passive-control`, `permissive-breadth` and `worship-maximizer` and one
+  // grimoire line joined: a larger populace spreads knowledge over more mages
+  // and books, and those arms' between-seed spread grew faster than their
+  // means. `referenceGrimoires@portal-rush` is blind for a different reason —
+  // every run saturated the observation's 4096 clamp, so it reads 4096 with a
+  // standard error of zero (see `OBSERVATION_CLAMP`, and the baseline's own
+  // SATURATION note). Tolerance is unchanged (k = 3).
+  // **Thirteen after the raid-tuning re-record, 2026-10-08,** taken over the
+  // S4 set above. Every 200-year run is raided by stand-ins, and since this
+  // change those raids kill and burn libraries, so the arms whose long-run
+  // knowledge and population are dominated by a few heavy raids widened.
+  // Left: `referenceGrimoires@uniform-random-legal`, `referenceKnowledgeInstances@passive-control`, `referenceKnowledgeInstances@permissive-breadth`, `referenceKnowledgeInstances@worship-maximizer`, `referenceLibraryDepth@passive-control`, `referenceLibraryDepth@worship-maximizer`, `referenceNodesGainedFinalQuarter@permissive-breadth`. Joined: `referenceKnowledgeInstances@portal-rush`, `referenceLibraryDepth@permissive-breadth`, `referenceLibraryDepth@uniform-random-legal`, `referenceNodesGainedFinalQuarter@archivist`, `referenceNodesGainedFinalQuarter@denial-warden`, `referencePeakPopulation@archivist`, `referencePopulation@uniform-random-legal`, `referencePopulationChange@uniform-random-legal`. Tolerance is unchanged (k = 3); the arms moved
+  // under a fixed instrument. Re-recorded once more after the #251 review
+  // (a raid no longer ends on its last defender; only a raid's own casualties
+  // are settled): `referenceLibraryDepth@uniform-random-legal` left,
+  // `referenceGrimoires@worship-maximizer` joined; still thirteen.
+  // **Fifteen after the raid-loot follow-up re-record, 2026-10-09.** A
+  // stand-in's library now holds books and a stolen or witnessed node survives
+  // decay, and the 200-year populations grew a great deal (PR body). Left:
+  // `referenceGrimoires@worship-maximizer`, `referenceLibraryDepth@permissive-breadth`,
+  // `referenceNodesGainedFinalQuarter@archivist`, and both `@uniform-random-legal`
+  // population lines. Joined: `referenceGrimoires@archivist` (103.1 %),
+  // `referenceGrimoires@passive-control` (at the 4096 clamp),
+  // `referenceKnowledgeInstances@worship-maximizer` (121.5 %),
+  // `referenceLibraryDepth@uniform-random-legal` (102.4 %) and `@worship-maximizer`
+  // (124.2 %), `referenceNodesGainedFinalQuarter@permissive-breadth` (114.6 %),
+  // and `referencePopulation@archivist` / `referencePopulationChange@archivist`
+  // (133.7 % / 134.7 %). The drill re-record's twelve are kept below as history:
+  // grimoires@portal-rush, @uniform-random-legal, @worship-maximizer;
+  // libraryDepth@permissive-breadth; final quarter @archivist, @denial-warden,
+  // @narrow-depth, @passive-control, @portal-rush, @worship-maximizer;
+  // population and populationChange @uniform-random-legal.
   'balance/baselines/balance-gate-ascension-v1.baseline.json': [
-    'referenceGrimoires@worship-maximizer',
-    'referenceKnowledgeInstances@passive-control',
-    'referenceLibraryDepth@passive-control',
+    'referenceGrimoires@archivist',
+    'referenceGrimoires@passive-control',
+    'referenceGrimoires@portal-rush',
+    'referenceGrimoires@uniform-random-legal',
+    'referenceKnowledgeInstances@worship-maximizer',
+    'referenceLibraryDepth@uniform-random-legal',
+    'referenceLibraryDepth@worship-maximizer',
     'referenceNodesGainedFinalQuarter@denial-warden',
     'referenceNodesGainedFinalQuarter@narrow-depth',
     'referenceNodesGainedFinalQuarter@passive-control',
     'referenceNodesGainedFinalQuarter@permissive-breadth',
+    'referenceNodesGainedFinalQuarter@portal-rush',
     'referenceNodesGainedFinalQuarter@worship-maximizer',
-    'referencePeakPopulation@uniform-random-legal',
+    'referencePopulation@archivist',
+    'referencePopulationChange@archivist',
   ],
   'balance/baselines/balance-gate-v1.baseline.json': [],
   'balance/baselines/balance-gate-horizon-v1.baseline.json': [],
@@ -245,10 +294,42 @@ const BLIND_SWEEP_LINES: Readonly<Record<string, readonly string[]>> = {
   'balance/baselines/balance-gate-v1.baseline.json': [],
   'balance/baselines/balance-gate-horizon-v1.baseline.json': [],
   'balance/baselines/balance-gate-agency-v1.baseline.json': [],
-  'balance/baselines/balance-gate-ascension-v1.baseline.json': [
-    'referenceNodesGainedFinalQuarter',
-  ],
+  // Empty after the S4 re-record, 2026-10-08: the final-quarter gain went from
+  // 100.7 % to 74.9 % MDE — a fed universe keeps learning in its last quarter.
+  // **Back to one after the raid-tuning re-record the same day: 144.9 %**
+  // (128.6 % before the #251 review re-record).
+  // Stand-in raids now kill and burn, so a run's final quarter can *lose*
+  // nodes, and the sweep mean fell to about 8 against a tolerance near 12.
+  // The README's fix stands — 128 or 256 replicates — and is not this
+  // change's to make.
+  // **Empty again after the drill re-record, 2026-10-09: 77.7 %.** Raiders who
+  // hold their kit usable defend and raid better, and the sweep mean rose to
+  // about 10.5 against a tolerance near 8.
+  // **Blind again after the raid-loot follow-up re-record, 2026-10-09:
+  // 342.8 %.** The sweep mean of the final-quarter gain fell to about 3.9
+  // against a tolerance near 13: populations now peak far higher and earlier,
+  // and a peaked universe's last quarter is noise. The README's fix stands.
+  'balance/baselines/balance-gate-ascension-v1.baseline.json': ['referenceNodesGainedFinalQuarter'],
 };
+
+/**
+ * The observation clamps the census reads through (`agent-api` `layout.ts`), by
+ * metric. A line whose every run saturated reads exactly the clamp with a
+ * standard error and tolerance of zero: it looks infinitely sharp and is blind
+ * in both directions, because nothing above the clamp can be seen. Added on S4,
+ * 2026-10-08, when `referenceGrimoires@portal-rush` reached 4096 on the
+ * 200-year gate.
+ */
+const OBSERVATION_CLAMP: Readonly<Record<string, number>> = {
+  referenceGrimoires: 4096,
+  referenceLibraryDepth: 4096,
+};
+
+function atObservationClamp(entry: { metricId: string; value: number }): boolean {
+  const base = entry.metricId.split(ARM_SCOPE_SEPARATOR)[0] ?? entry.metricId;
+  const clamp = OBSERVATION_CLAMP[base];
+  return clamp !== undefined && entry.value >= clamp;
+}
 
 describe('no gated metric may be blind to a change that doubles it', () => {
   it.each(GATES.map((gate) => [gate.column, gate.file] as const))(
@@ -302,13 +383,14 @@ describe('no gated metric may be blind to a change that doubles it', () => {
           (entry) =>
             entry.status === 'measured' &&
             entry.value !== 0 &&
-            entry.tolerance / Math.abs(entry.value) >= 1,
+            (entry.tolerance / Math.abs(entry.value) >= 1 || atObservationClamp(entry)),
         )
         .map((entry) => entry.metricId)
         .sort();
       expect(
         blind,
-        `${column}: the set of arm lines whose tolerance exceeds their own value has changed. ` +
+        `${column}: the set of arm lines whose tolerance exceeds their own value, or whose ` +
+          'value sits at its observation clamp, has changed. ' +
           'Growing it means the gate went blind somewhere new. Shrinking it means it can see ' +
           'something it could not, which is equally a change in the instrument. Either way the ' +
           'new set belongs in BLIND_ARM_LINES with the regeneration that produced it.',
