@@ -97,6 +97,7 @@ export type {
   PrestigeInputs,
   StagnationInputs,
   StagnationOutcome,
+  StagnationRule,
 } from './ascension.js';
 export {
   LEGACY_CHANNELS,
@@ -112,10 +113,11 @@ export {
   masteredCellCount,
   prestigeEarned,
   qualifyingPath,
+  stagnationRule,
   stepStagnation,
 } from './ascension.js';
 
 export { godState, writeGodState } from './god-state.js';
 
-export type { GodDeps, GodSimulation, GodTickReport } from './system.js';
+export type { GodDeps, GodSimulation, GodTickReport, SummitReading } from './system.js';
 export { frozenWhenTerminal, godSystems } from './system.js';

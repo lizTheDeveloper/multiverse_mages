@@ -79,7 +79,7 @@ import {
   defineWorldStateSchema,
   findUniverse,
 } from '@mm/state';
-import { KnowledgeSubsystem, MASTERY_MAX, MagicGrid } from '@mm/rules-magic';
+import { KnowledgeSubsystem, MASTERY_ACTIVATION_THRESHOLD, MASTERY_MAX, MagicGrid } from '@mm/rules-magic';
 import { readRaidTuning } from '@mm/rules-raid';
 
 import type { EngagementPolicy } from './raid-directives.js';
@@ -88,6 +88,7 @@ import { createMage, defaultSiteKind, siteUniversity } from '@mm/rules-world';
 import type {
   AblationMask,
   GodConstants,
+  GodDeps,
   GodTickReport,
   WorldStepReport,
 } from '@mm/coordination';
@@ -119,8 +120,9 @@ import {
 } from './sandbox.js';
 import { BalanceTelemetryRecorder, balanceTelemetrySystem } from './balance-telemetry.js';
 import type { BalanceRunTelemetry } from './balance-telemetry.js';
-import type { RaidRecord } from './raids.js';
+import type { PeerPortals, RaidRecord } from './raids.js';
 import { raidSystem } from './raids.js';
+import { reachableSpecies } from './invitation.js';
 import { portalTargetIds, readRivalConstants } from './rival-universe.js';
 
 /** `fp(1.0)`, spelled out where a record reads as a game value. */
@@ -1240,6 +1242,11 @@ export interface ReferenceRun {
   readonly sandbox?: NormalizedSandbox;
 }
 
+/** The system behind {@link ReferenceScenarioOptions.onState}. Reads, writes nothing, draws nothing. */
+function stateTap(onState: (state: SimState) => void): System {
+  return { name: 'state-tap', run: (ctx) => onState(ctx.state) };
+}
+
 /** The scenario id every reference run records. Stable; a baseline is keyed on it. */
 export const REFERENCE_SCENARIO_ID = 'reference-universe-v1';
 
@@ -1327,6 +1334,20 @@ export interface ReferenceScenarioOptions {
    * shared by every run the worker executed afterwards.
    */
   readonly engagementPolicy?: EngagementPolicy;
+  /**
+   * Live peer universes behind the portal seats, or absent for the headless
+   * build. See {@link PeerPortals}. Absent builds the byte-identical scenario:
+   * the same schema, the same targets, the same arrival roll.
+   */
+  readonly peers?: PeerPortals;
+  /**
+   * Called at the end of every step with the state that step produced, or
+   * absent. The one way a host holding several universes can hand one of them
+   * to another's raid: `step` returns the very object its systems ran on, so
+   * the state this sees is the session's current state until the next step.
+   * Installs a system only when present.
+   */
+  readonly onState?: (state: SimState) => void;
 
   /**
    * What a previous universe left this one, or absent for a first universe.
@@ -1368,6 +1389,36 @@ export interface ReferenceScenarioOptions {
 }
 
 /**
+ * The god deps override that puts action 16's roster under the author's rule of
+ * 2026-10-08 — a second species arrives only through a portal from a universe
+ * that holds it — or `{}` where the content's static roster already obeys it.
+ *
+ * - **Live peers:** the roster is read each tick from the seats
+ *   ({@link reachableSpecies}).
+ * - **No raids, or no portal targets:** nothing is reachable, so nobody can be
+ *   invited. A raidless scenario's mask already held 16 shut (it names no
+ *   roster), so for any run driven through a session this changes nothing; it
+ *   closes the rules-side door a direct `step` could still have walked through.
+ * - **Headless with stand-in rivals:** `{}` — every stand-in is founded with
+ *   every species, so the static all-species roster is exactly the reachable
+ *   one, and the spread being empty keeps the deps object byte-identical.
+ */
+function invitationRoster(
+  content: ReferenceContent,
+  raiding: boolean,
+  peers: PeerPortals | undefined,
+): { readonly god?: GodDeps } {
+  const god = content.deps.god;
+  if (god === undefined) return {};
+  if (raiding && peers !== undefined) {
+    return { god: { ...god, invitableSpeciesNow: () => new Set(reachableSpecies(peers)) } };
+  }
+  const noTargets = raiding && readRivalConstants(content.registry).universeCount === 0;
+  if (!raiding || noTargets) return { god: { ...god, invitableSpecies: new Set<number>() } };
+  return {};
+}
+
+/**
  * Builds one reference scenario.
  *
  * **One per run, not one per process.** The world simulation it installs holds a
@@ -1381,8 +1432,11 @@ export function referenceScenario(
   content: ReferenceContent = referenceContent(),
   options: ReferenceScenarioOptions = {},
 ): ReferenceRun {
+  const raiding = options.raids ?? true;
+  const peers = options.peers;
   const simulation = defineWorldSimulation({
     ...content.deps,
+    ...invitationRoster(content, raiding, peers),
     ...(options.ablation === undefined ? {} : { ablation: options.ablation }),
     // Spread conditionally rather than assigned, so an absent option leaves the
     // key off entirely and every control run takes the byte-identical
@@ -1390,7 +1444,6 @@ export function referenceScenario(
     // one field up.
     ...(options.leak === undefined ? {} : { leak: options.leak }),
   });
-  const raiding = options.raids ?? true;
 
   // The sandbox, resolved once. Four reads follow — the schema builder, the
   // system list, the scenario id, the founding cheats — and every one of them
@@ -1523,24 +1576,49 @@ export function referenceScenario(
       ...(options.engagementPolicy === undefined
         ? {}
         : { engagementPolicy: options.engagementPolicy, maskCatalogue: content.catalogue }),
+      ...(options.peers === undefined ? {} : { peers: options.peers }),
     }),
+    ...(options.onState === undefined ? [] : [stateTap(options.onState)]),
   ]);
 
   return {
     scenario: {
       scenarioId,
       catalogue: content.catalogue,
-      portalTargets: portalTargetIds(constants),
+      portalTargets: options.peers?.seats ?? portalTargetIds(constants),
+      // A peer's seat holds a universe only while that universe runs; a seat
+      // whose universe ended must not be offered, or the god pays for a portal
+      // the raid system has nobody to open on. Stand-in seats always hold one.
+      ...(options.peers === undefined
+        ? {}
+        : {
+            openPortalTargets: (): readonly number[] => {
+              const peers = options.peers as PeerPortals;
+              return peers.seats.filter((seat) => peers.participant(seat) !== undefined);
+            },
+          }),
       // The roster the god may invite from, and it is every species the content
       // declares. `invitePlan` refuses one already living here, so a
       // single-species universe sees five candidates and an all-six universe
       // sees none — which is the asymmetry the mechanic is for.
-      invitableSpecies: [...(content.deps.god?.invitableSpecies ?? [])],
+      //
+      // With live peers that is no longer true: the author's rule of 2026-10-08
+      // admits a species only from a universe behind a portal seat that holds
+      // it, so the roster is read live and the static field is left off — see
+      // `invitation.ts`. Headless, the stand-in rivals hold every species, so
+      // the static roster *is* the reachable one and stays byte-identical.
+      ...(peers === undefined
+        ? { invitableSpecies: [...(content.deps.god?.invitableSpecies ?? [])] }
+        : { invitableSpeciesNow: () => reachableSpecies(peers) }),
       // Action 16's gate, so the mask can see it. Without this the mask would
       // be optimistic by one predicate and a policy listing the invitation
       // first would burn every round on a refusal — measured, and documented on
       // `inviteScholarCandidates`.
       portalNodes: [...(content.deps.god?.portalNodes ?? [])],
+      // Usable, not merely held — the same reading `rules-raid`'s gate and
+      // `coordination`'s resolver take, so the mask cannot offer a portal the
+      // rules then refuse.
+      portalUsableMastery: MASTERY_ACTIVATION_THRESHOLD,
       // The raiding half of the same wire. Both literals carry it or a run that
       // raids draws no ledger while a run that does not draws one — which reads
       // as "the economy stopped" rather than as two scenario objects that were

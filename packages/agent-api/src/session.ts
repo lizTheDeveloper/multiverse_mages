@@ -140,6 +140,18 @@ export interface Scenario {
    */
   readonly portalTargets?: readonly number[];
   /**
+   * The subset of {@link portalTargets} that holds a universe **right now**,
+   * or absent when every listed target always does.
+   *
+   * A live peer's seat can empty — its universe stagnated, ascended, hit its
+   * cap — and the raid system then has nobody to open a portal on. Measured on
+   * `2464588b` with a peer stepped to stagnation: the mask still offered the
+   * seat, the god was charged favor and passage, and no raid opened. Asked at
+   * every observation and every admission, so the mask closes on the tick the
+   * seat empties.
+   */
+  readonly openPortalTargets?: () => readonly number[];
+  /**
    * Species an allied realm would send a scholar from, if any.
    *
    * The same §1.1 shape as {@link portalTargets}, and absent for the same
@@ -149,6 +161,20 @@ export interface Scenario {
    */
   readonly invitableSpecies?: readonly number[];
   /**
+   * The roster **as it stands now**, or absent.
+   *
+   * Present, it supersedes {@link invitableSpecies} and is asked each time the
+   * candidate lists are built — once per observed tick and once per submission.
+   * A lobby universe's roster is the species alive in the universes behind its
+   * portal seats (the author's rule of 2026-10-08: a second species arrives only
+   * through a portal from a universe that holds it), and those universes change
+   * while this one runs, so a list fixed at construction would be wrong by the
+   * second month.
+   *
+   * Absent reads the static field exactly as before.
+   */
+  readonly invitableSpeciesNow?: () => readonly number[];
+  /**
    * Node ids carrying the `portal` primitive, for action 16's gate.
    *
    * Content, not state, and §5 gives `agent-api` no edge to the effect tables —
@@ -156,6 +182,16 @@ export interface Scenario {
    * {@link invitableSpecies}. Absent holds the action closed.
    */
   readonly portalNodes?: readonly number[];
+  /**
+   * The mastery at which a held portal node is usable, or absent.
+   *
+   * `rules-raid`'s `portalGate` asks for a *usable* holder — mind or palace, at
+   * or above `rules-magic`'s activation threshold — and §5 gives this package no
+   * edge to `rules-magic`, so the composition root supplies the number exactly
+   * as it supplies {@link portalNodes}. Absent keeps the older, looser reading
+   * (any mastery), which is what every scenario built before this field had.
+   */
+  readonly portalUsableMastery?: number;
   /**
    * The world loop's last per-tick report, if the builder installed one.
    *
@@ -380,18 +416,31 @@ export function createSession(options: SessionOptions): AgentSession {
    * keeps "this scenario named no targets" byte-identical to every call this
    * package made before the field existed.
    */
-  const portalTargets =
+  const staticPortalTargets =
     scenario.portalTargets === undefined ? {} : { portalTargets: scenario.portalTargets };
+  /** The targets as of now — the open subset when the scenario can say, else the static list. */
+  const portalTargetsNow = (): { portalTargets?: readonly number[] } =>
+    scenario.openPortalTargets === undefined ? staticPortalTargets : { portalTargets: scenario.openPortalTargets() };
 
-  /** The alliance roster, spread for exactly the reason above. */
-  const invitableSpecies =
+  /**
+   * The alliance roster, spread for exactly the reason above — and a function,
+   * because a scenario may supply it live ({@link Scenario.invitableSpeciesNow}).
+   * Without the callback this returns the same object every time, so the
+   * static path is the expression it always was.
+   */
+  const staticInvitable =
     scenario.invitableSpecies === undefined
       ? {}
       : { invitableSpecies: scenario.invitableSpecies };
+  const liveInvitable = scenario.invitableSpeciesNow;
+  const invitableSpecies = (): { readonly invitableSpecies?: readonly number[] } =>
+    liveInvitable === undefined ? staticInvitable : { invitableSpecies: liveInvitable() };
 
   /** Action 16's gate, spread for exactly the reason above. */
-  const portalNodes =
-    scenario.portalNodes === undefined ? {} : { portalNodes: scenario.portalNodes };
+  const portalNodes = {
+    ...(scenario.portalNodes === undefined ? {} : { portalNodes: scenario.portalNodes }),
+    ...(scenario.portalUsableMastery === undefined ? {} : { portalUsableMastery: scenario.portalUsableMastery }),
+  };
 
   let state: SimState | undefined;
   let cap = 0;
@@ -441,8 +490,8 @@ export function createSession(options: SessionOptions): AgentSession {
     view ??= observe({
       state: current,
       catalogue: scenario.catalogue,
-      ...portalTargets,
-      ...invitableSpecies,
+      ...portalTargetsNow(),
+      ...invitableSpecies(),
       ...portalNodes,
       truncated: atCap(current),
     });
@@ -543,8 +592,8 @@ export function createSession(options: SessionOptions): AgentSession {
         {
           state: current,
           catalogue: scenario.catalogue,
-          ...portalTargets,
-          ...invitableSpecies,
+          ...portalTargetsNow(),
+          ...invitableSpecies(),
           ...portalNodes,
         },
         [action],

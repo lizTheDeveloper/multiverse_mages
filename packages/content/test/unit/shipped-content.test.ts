@@ -166,8 +166,9 @@ describe('shipped content', () => {
       // integration's other side brought. Four separate branches added
       // constants and no side's literal was a count of the union: HEAD reached
       // this merge asserting 74 and `integration/group-e` 75. COUNTED on the
-      // merged data file rather than chosen between them.
-      godConstants: 77,
+      // merged data file rather than chosen between them. 78 since S4 added
+      // `stagnation-neglect-ticks`, the quiet clock's second window.
+      godConstants: 78,
       // One per magnitude the raid rules read by name, checked in both
       // directions by the loader for the reason the god constants are. Five of
       // them are the composition root's rather than the engine's — how many
@@ -178,7 +179,7 @@ describe('shipped content', () => {
       // `raid-engagement` authored: §2's two phase boundaries, what each of §3's
       // six verbs costs and does, the concealment ceiling, and the Vis a
       // raiding party carries.
-      raidConstants: 59,
+      raidConstants: 60,
       // Thirty-eight since `apply-magic` added `apply-output-per-month` and
       // `apply-ration-per-month`. Both are scalars rather than role-appeal rows
       // — they price what applied work makes and eats, not what a role wants —

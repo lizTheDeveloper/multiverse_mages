@@ -494,16 +494,24 @@ class Frame {
 
   /** §4.2's mask over the whole action space, with each action's name. */
   actions() {
+    const running = this.status() === 'running';
     return this.raw.mask.map((legal, id) => ({
       id,
       name: this.doc.actions[String(id)] ?? `action${id}`,
-      legal: legal === 1,
+      legal: running && legal === 1,
     }));
   }
 
-  /** Whether one action id is legal this tick. */
+  /**
+   * Whether one action id is legal this tick.
+   *
+   * An ended episode's last frame still carries the mask of its final state —
+   * the mask is computed over the state, not the episode — but the server
+   * refuses every submit once `status` leaves `running`. So nothing is legal
+   * on a frame whose status says the universe is over.
+   */
   isLegal(id) {
-    return this.raw.mask[id] === 1;
+    return this.status() === 'running' && this.raw.mask[id] === 1;
   }
 
   /**
@@ -515,7 +523,9 @@ class Frame {
    */
   candidateLists() {
     const out = new Map();
-    for (const [id, list] of Object.entries(this.raw.candidates)) {
+    // `?? {}`: a lobby frame older than its newest few is slim and carries no
+    // candidates (`packages/lobby/src/history.ts`) — no lists, not a crash.
+    for (const [id, list] of Object.entries(this.raw.candidates ?? {})) {
       out.set(
         Number(id),
         list.map((c, slot) => ({ slot, params: c.params ?? [] })),
@@ -709,6 +719,31 @@ export function mageVocabulary(content) {
      carry. */
   const roleName = (id) => content.mageRoles?.[String(id)] ?? `role ${id}`;
   const goalName = (id) => content.goals?.[String(id)] ?? `goal ${id}`;
+  /**
+   * A goal in a sentence. Keyed by the goal's **published name**
+   * (`content.goals`), not by its id, so a renumbered registry cannot make a
+   * page say the wrong thing; a name this table does not know falls back to
+   * the name itself with its dashes spaced out. `target` is whether the goal
+   * names a node, which then follows the phrase.
+   */
+  const GOAL_PHRASE = {
+    idle: 'idle',
+    'research-node': 'researching',
+    'rediscover-node': 'rediscovering lost',
+    'seek-teaching': 'looking for someone to teach her',
+    teach: 'teaching',
+    scribe: 'writing a grimoire of',
+    affiliate: 'looking for a college to join',
+    'ward-duty': 'on ward duty',
+    'raid-readiness': 'readying for a raid',
+    'apply-magic': 'putting her magic to work with',
+    practice: 'practising',
+    'sustain-working': 'sustaining a working of',
+  };
+  const goalPhrase = (id) => {
+    const name = goalName(id);
+    return GOAL_PHRASE[name] ?? name.replace(/-/gu, ' ');
+  };
   const nodeName = (id) => nodeById.get(id)?.name ?? `node ${id}`;
 
   /** Months into years, because a mage's age is only ever discussed in years. */
@@ -729,10 +764,10 @@ export function mageVocabulary(content) {
 
   const doing = (m) =>
     m.goal === undefined
-      ? 'has not chosen'
+      ? 'has not chosen what to do'
       : m.goal.targetNodeId === 0
-        ? `now ${goalName(m.goal.goalId)}`
-        : `now ${goalName(m.goal.goalId)} → ${nodeById.get(m.goal.targetNodeId)?.name ?? `node ${m.goal.targetNodeId}`}`;
+        ? `now ${goalPhrase(m.goal.goalId)}`
+        : `now ${goalPhrase(m.goal.goalId)} ${nodeById.get(m.goal.targetNodeId)?.name ?? 'an unnamed node'}`;
 
   const where = (m) => (m.universityId === 0 ? 'unaffiliated' : `at college #${shortHandle(m.universityId)}`);
 
@@ -759,6 +794,7 @@ export function mageVocabulary(content) {
     cellName,
     roleName,
     goalName,
+    goalPhrase,
     age,
     temper,
     knows,
@@ -908,7 +944,7 @@ export function candidateNamer(content) {
       return 'Nothing else is knowable: the rival is built from the seed when the portal opens.';
     }
     if (rows.some((r) => r.kind === 'mage' || r.kind === 'mage-role' || r.kind === 'mage-node')) {
-      return 'Still absent: a name — no component holds one — and how long she has left.';
+      return 'Mages in this world have no names, and how long each has left is not something you can see.';
     }
     return '';
   };
@@ -964,14 +1000,16 @@ export function candidateNamer(content) {
         /* Not an entity, which is exactly what the old anonymous label could not
            say: §4.2 gives founding and funding one action id and slot 0 is the
            founding half. */
-        sub: '§4.2 puts founding and funding under one verb, and this is the founding half — there is no college here yet to describe.',
-        title: `slot 0 · params 0 — §4.2's "universityId | 0 to found new"`,
+        sub: 'Founds a new university on fresh ground. The other choices here fund one that already stands.',
+        title: 'Fund university, first choice: found a new one',
       };
     }
 
     if (row.kind === 'portal-target') {
       return {
-        head: `target #${row.targetId}`,
+        /* The target id is the raid seat the portal opens on — the same seat
+           number the Raids tab lists — not an entity, so it is named as one. */
+        head: `the universe in raid seat ${row.targetId}`,
         /* Short here and long once under the list. The full reason is
            {@link WHY_ABSENT.portalTargetDetail}, and repeating a paragraph on
            every row of an eight-slot list would bury the one thing that differs
@@ -993,7 +1031,7 @@ export function candidateNamer(content) {
 
     return {
       head: `slot ${slot} — gone`,
-      sub: 'The handle in this slot names nobody living in the world as it stands now. §4.4 calls submitting it an ordinary illegal action.',
+      sub: 'Whoever this choice named is no longer in the world — choosing it now will be refused.',
       title: tail,
     };
   };
@@ -1001,6 +1039,96 @@ export function candidateNamer(content) {
   /** `namer.missing(view, action)` — the honesty line for one verb's list. */
   namer.missing = missing;
   return namer;
+}
+
+/**
+ * How many cells are permitted, how many hold any knowledge, and how much.
+ *
+ * **One definition, used everywhere a page counts cells.** The grid's status
+ * line once counted *permitted cells with a known node* and the ending screen
+ * counted *any cell with a known node*, so a run ended reading "36 of 70 cells"
+ * under a grid that said "16 live". Both were true and they read as a
+ * contradiction. Now every surface reads these fields and labels them.
+ *
+ * - `withDiscoveries` — cells where at least one node is known anywhere (a
+ *   mind, a palace, a book), **whether or not the cell is still permitted**.
+ *   Knowledge does not vanish when its cell is forbidden; it stops growing.
+ *   This is the same count the Enduring Canon checklist uses.
+ * - `withDiscoveriesPermitted` — the subset whose cell the ruleset permits now.
+ * - `permitted` — cells the ruleset permits, read from `academy.permittedCells`
+ *   (the server's `permits()`, edicts included). `null` when the frame carries
+ *   no academy sidecar: counting nineteen bits here would be the client
+ *   computing a rule, and would miss every edict.
+ *
+ * @returns `{ total, permitted, withDiscoveries, withDiscoveriesPermitted,
+ * nodesKnown, permittedSet }` — the last a `Set` of cell ids or `null`.
+ */
+export function cellCensus(frame) {
+  const cells = frame.knowledge();
+  const acad = frame.academy();
+  const permittedSet = acad === null ? null : acad.permittedCells;
+  const cellIdOf = (c) => frame.doc.content.cells[c.index]?.cellId ?? c.index + 1;
+  let withDiscoveries = 0;
+  let withDiscoveriesPermitted = 0;
+  let nodesKnown = 0;
+  for (const c of cells) {
+    if (c.nodesKnown <= 0) continue;
+    withDiscoveries += 1;
+    nodesKnown += c.nodesKnown;
+    if (permittedSet !== null && permittedSet.has(cellIdOf(c))) withDiscoveriesPermitted += 1;
+  }
+  return {
+    total: cells.length,
+    permitted: permittedSet === null ? null : permittedSet.size,
+    withDiscoveries,
+    withDiscoveriesPermitted: permittedSet === null ? null : withDiscoveriesPermitted,
+    nodesKnown,
+    permittedSet,
+  };
+}
+
+/**
+ * Where one node lives, as far as the frame can say.
+ *
+ * Read from the academy sidecar: `roster[].nodeIds` is what each affiliated
+ * mage holds in her own head (mind or memory palace), and `shelf[]` is what a
+ * college library holds, with its copy count. Nothing is inferred.
+ *
+ * What it **cannot** say, and says so in `gaps`: the heads of mages affiliated
+ * with no college (only their count, `academy.unaffiliated`, is published), and
+ * grimoires outside a library — the frame carries a grimoire *total*, not which
+ * nodes they hold. `cellCopies` is the knowledge block's per-cell redundancy,
+ * the only figure that counts every instance, and it is per cell, not per node.
+ *
+ * @returns `{ visible, minds: [{handle, mage, college}], shelves: [{college,
+ * copies, bestMastery}], cellCopies, gaps: string[] }`. `visible` is false when
+ * the frame has no academy sidecar at all.
+ */
+export function nodeHolders(frame, nodeId) {
+  const acad = frame.academy();
+  const node = (frame.doc.content.nodes ?? []).find((n) => n.nodeId === nodeId);
+  const k = node === undefined ? undefined : frame.knowledge().find((c) => (frame.doc.content.cells[c.index]?.cellId ?? c.index + 1) === node.cellId);
+  const cellCopies = k?.redundancy ?? 0;
+  if (acad === null) {
+    return { visible: false, minds: [], shelves: [], cellCopies, gaps: ['this frame carries no academy sidecar, so no holder can be named'] };
+  }
+  const minds = [];
+  const shelves = [];
+  for (const college of acad.handles) {
+    const u = acad.university(college);
+    for (const entry of u?.roster ?? []) {
+      if (entry.nodeIds.includes(nodeId)) minds.push({ handle: entry.handle, mage: acad.mage(entry.handle), college });
+    }
+    for (const entry of u?.shelf ?? []) {
+      if (entry.nodeId === nodeId) shelves.push({ college, copies: entry.copies, bestMastery: entry.bestMastery });
+    }
+  }
+  const gaps = [];
+  if (acad.unaffiliated > 0) {
+    gaps.push(`${acad.unaffiliated} mage${acad.unaffiliated === 1 ? '' : 's'} belong${acad.unaffiliated === 1 ? 's' : ''} to no college, and what they know is not published`);
+  }
+  gaps.push('grimoires outside a library are counted, not itemised, so they cannot be listed here');
+  return { visible: true, minds, shelves, cellCopies, gaps };
 }
 
 /**
@@ -1074,6 +1202,13 @@ function buildSession(doc, extras = {}) {
     live: false,
     frame,
     last: () => frame(doc.frames.length - 1),
+    /**
+     * A raw frame from **another** universe served by the same content — a
+     * bubble-mate's last frame, read off its public `frames` route — decoded
+     * with this document's header. Read-only: it shares this document's layout
+     * and content tables and touches nothing of this session's frames.
+     */
+    decode: (raw) => new Frame({ ...doc, frames: [raw] }, 0),
     /** An action's favor price in fp, from the content the run was built with. */
     actionCost: (id) => doc.content.actionCosts[String(id)],
     /**
@@ -1147,27 +1282,76 @@ function buildSession(doc, extras = {}) {
  * That asymmetry is `gate.ts`'s, not this file's; it is restated here because it
  * is the single thing a caller gets wrong.
  */
-function liveControls(base, doc) {
+/**
+ * A live read that failed with an HTTP status a page must act on. `status` is
+ * the server's: `404` means the universe is gone (a lobby restart); anything
+ * else is worth retrying. A network failure is a plain `TypeError` from fetch.
+ */
+export class LiveSessionError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'LiveSessionError';
+    this.status = status;
+  }
+}
+
+function liveControls(base, doc, headers = () => ({})) {
   const post = async (route, body) => {
     const res = await fetch(`${base}/live/${route}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      // `headers()` is the caller's hook for anything a request must carry — the
+      // lobby's per-universe owner token. Called per request, so a token stored
+      // after the session opened is still sent.
+      headers: { ...headers(), 'content-type': 'application/json' },
       body: JSON.stringify(body ?? {}),
     });
     const payload = await res.json();
-    if (!res.ok) throw new Error(payload?.error ?? `${route} failed (${res.status})`);
+    /* A LiveSessionError, so a page can tell "one action per tick" (409)
+       from a refused token (401) without parsing the message. */
+    if (!res.ok) throw new LiveSessionError(payload?.error ?? `${route} failed (${res.status})`, res.status);
     return payload;
   };
 
   /* The server returns only the frames the client does not have, so a
-     four-thousand-tick run does not re-ship itself on every button press. */
-  const absorb = (payload) => {
+     four-thousand-tick run does not re-ship itself on every button press.
+
+     `from` is the server's index of the first frame in the payload, and it is
+     not always this page's length. A submit answers from the frame count *when
+     the action was queued*, and the page polls once a second while the server
+     may tick faster — so `from` can be ahead of what the page holds. Setting
+     `doc.frames.length = from` there grew the array with holes, and the next
+     paint read `frame(i).raw.obs` off one: "Cannot read properties of undefined
+     (reading 'obs')", on every paint after, though the action had landed.
+
+     So a payload that starts past the page's end is not spliced in: the gap is
+     fetched first, and the read that fills it already carries the payload's
+     frames (frames are history; the server only appends). And a payload never
+     shortens what the page has — a poll answered before a submit but delivered
+     after it would otherwise throw away the submit's newer frames. */
+  const read = async (since) => {
+    const res = await fetch(`${base}/live/frames?since=${since}`, { headers: headers() });
+    if (res.status === 404) throw new LiveSessionError('universe-gone', 404);
+    return res.ok ? res.json() : null;
+  };
+  const absorb = async (payload) => {
     if (Array.isArray(payload.frames)) {
-      doc.frames.length = payload.from ?? doc.frames.length;
-      doc.frames.push(...payload.frames);
+      const from = payload.from ?? doc.frames.length;
+      if (from > doc.frames.length) {
+        const gap = await read(doc.frames.length);
+        if (gap !== null && Array.isArray(gap.frames) && (gap.from ?? doc.frames.length) <= doc.frames.length) {
+          splice(gap.from ?? doc.frames.length, gap.frames);
+        }
+      } else {
+        splice(from, payload.frames);
+      }
     }
     if (payload.provenance !== undefined) Object.assign(doc.provenance, payload.provenance);
     return payload;
+  };
+  /* Writes `frames` at `from` (≤ the current length), never leaving a hole and
+     never shortening the array. */
+  const splice = (from, frames) => {
+    for (let i = 0; i < frames.length; i += 1) doc.frames[from + i] = frames[i];
   };
 
   return {
@@ -1186,16 +1370,43 @@ function liveControls(base, doc) {
      * when the clock has actually moved.
      */
     poll: async () => {
-      const res = await fetch(`${base}/live/frames?since=${doc.frames.length}`);
+      const res = await fetch(`${base}/live/frames?since=${doc.frames.length}`, { headers: headers() });
+      // A 404 is not "no new frames": the server no longer has this universe
+      // (it restarted). Returning 0 here froze a page silently while its badge
+      // said running, so it is thrown, typed, for the page to act on.
+      if (res.status === 404) throw new LiveSessionError('universe-gone', 404);
       if (!res.ok) return 0;
       const payload = await res.json();
       const before = doc.frames.length;
-      absorb(payload);
+      await absorb(payload);
       return doc.frames.length - before;
     },
+    /**
+     * A full re-read. Incremental reads assume the server's run still is this
+     * page's run; a reset (a new seed, a cheat sheet, a restart) starts a
+     * different run, and the first incremental read against it would append
+     * the new run's frames onto the old one's spine. Resync discards and
+     * refetches. Nothing here is cheap, so nothing here is called casually:
+     * exactly once, after a reset.
+     */
+    resync: async () => {
+      const res = await fetch(`${base}/live/session.json?pack=1`, { headers: headers() });
+      if (res.status === 404) throw new LiveSessionError('universe-gone', 404);
+      if (!res.ok) return false;
+      const next = unpackHistory(await res.json());
+      doc.frames.length = 0;
+      doc.frames.push(...next.frames);
+      Object.assign(doc.provenance, next.provenance);
+      return true;
+    },
     /** One god action, one tick. Resolves to what the admission gate said. */
-    submit: async (kind, params = []) =>
-      absorb(await post('submit', { kind, params: [...params] })),
+    /*
+     * `expect`, when given, is the chosen candidate's own params: the lobby
+     * re-finds the slot by them at admission, so a list that reordered between
+     * this frame and the server's tick cannot send the click to another target.
+     */
+    submit: async (kind, params = [], expect) =>
+      absorb(await post('submit', { kind, params: [...params], ...(Array.isArray(expect) ? { expect: [...expect] } : {}) })),
     /** `n` ticks of nothing, which is what a universe does on its own. */
     advance: async (ticks = 1) => absorb(await post('advance', { ticks })),
     /**
@@ -1224,20 +1435,98 @@ function liveControls(base, doc) {
  *
  * The live branch talks to `scripts/play-server.mjs` (`npm run play`), which
  * holds one `AgentSession` in memory and publishes it in exactly this document
- * shape. `base` is a URL prefix — `''` for the page's own origin.
+ * shape, or to the lobby (`packages/lobby`), which publishes each universe at
+ * `/u/<id>/live/*` — `openSession({ live: '/u/<id>' })`. `base` is a URL
+ * prefix — `''` for the page's own origin.
+ *
+ * `source.headers`, optional, is a function returning extra headers for every
+ * request, reads and writes. The lobby needs its owner token there — to act,
+ * and so that the owner's polling counts as the universe still being played:
+ *
+ *     openSession({ live: `/u/${id}`, headers: () => ({ 'x-universe-token': token }) })
  */
+/**
+ * A response body as JSON, reporting `(bytesSoFar, totalOrNull)` as it
+ * arrives. A late-game universe's whole spine is tens of megabytes, and a page
+ * that waits on it silently reads as a dead one.
+ */
+async function readWithProgress(res, onProgress) {
+  const total = Number(res.headers.get('content-length')) || null;
+  if (!res.body || typeof res.body.getReader !== 'function') return res.json();
+  const reader = res.body.getReader();
+  const chunks = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    onProgress(received, total);
+  }
+  const bytes = new Uint8Array(received);
+  let at = 0;
+  for (const c of chunks) { bytes.set(c, at); at += c.length; }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+/**
+ * A `session.json?pack=1` document as an ordinary one: `history` — the
+ * lobby's slim frames, as per-slot deltas — rebuilt into frames and put in
+ * front of `frames`, so frame `i` is world tick `i` exactly as before.
+ *
+ * The inverse of `packHistory` in `packages/lobby/src/history.ts`: an entry
+ * carries `obs` whole (the first) or `d`, `[slot, value, …]` against the frame
+ * before; `stocks`, `mask`, `status`, `ascension` and `founding` are carried
+ * forward when absent (`null` means the field went absent) and `sat` is empty
+ * when absent. The rebuilt frames have no sidecars, which every
+ * reader here already reports as absent. A document without `history` — a
+ * recording, `npm run play`, an older lobby — is returned untouched.
+ */
+export function unpackHistory(doc) {
+  if (!Array.isArray(doc.history)) return doc;
+  const rebuilt = [];
+  let prev;
+  for (const entry of doc.history) {
+    let obs;
+    if (Array.isArray(entry.obs)) obs = entry.obs;
+    else {
+      obs = prev.obs.slice();
+      const d = entry.d ?? [];
+      for (let i = 0; i < d.length; i += 2) obs[d[i]] = d[i + 1];
+    }
+    const frame = { obs, sat: entry.sat ?? [] };
+    for (const key of ['stocks', 'mask', 'status', 'ascension', 'founding']) {
+      const value = key in entry ? entry[key] : prev?.[key];
+      if (value !== undefined && value !== null) frame[key] = value;
+    }
+    rebuilt.push(frame);
+    prev = frame;
+  }
+  const frames = [...rebuilt, ...(doc.frames ?? [])];
+  delete doc.history;
+  delete doc.from;
+  doc.frames = frames;
+  return doc;
+}
+
 export async function openSession(source = {}) {
   if (source.live !== undefined) {
     const base = String(source.live === true ? '' : source.live).replace(/\/+$/u, '');
-    const res = await fetch(`${base}/live/session.json`);
+    const headers = typeof source.headers === 'function' ? source.headers : () => ({});
+    // `pack=1` asks the lobby for its history as deltas; `npm run play`
+    // ignores the query and answers the whole document, which reads the same.
+    const res = await fetch(`${base}/live/session.json?pack=1`, { headers: headers() });
     if (!res.ok) {
-      throw new Error(
+      throw new LiveSessionError(
         `No live universe at ${base}/live/session.json (${res.status}). Start one with ` +
           '`npm run play` and open http://localhost:8300/.',
+        res.status,
       );
     }
-    const doc = await res.json();
-    return buildSession(doc, liveControls(base, doc));
+    const doc = unpackHistory(
+      typeof source.onProgress === 'function' ? await readWithProgress(res, source.onProgress) : await res.json(),
+    );
+    return buildSession(doc, liveControls(base, doc, headers));
   }
   const url = source.recording ?? '../session.json';
   const res = await fetch(url);

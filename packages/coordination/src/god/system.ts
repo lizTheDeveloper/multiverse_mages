@@ -81,20 +81,23 @@ import {
   collectRecords,
   componentOf,
   findUniverse,
+  foundingGrantsRemaining,
   permits,
   readEdicts,
   readRulesetForObservation,
   readUniverse,
 } from '@mm/state';
 
-import type { DeepestByCell } from './ascension.js';
+import type { DeepestByCell, StagnationRule } from './ascension.js';
 import {
   deepestNodesByCell,
   eraBoundaryPassed,
   libraryDependence,
+  lossAllowance,
   masteredCellCount,
   prestigeEarned,
   qualifyingPath,
+  stagnationRule,
   stepStagnation,
 } from './ascension.js';
 import type { GodContent } from './constants.js';
@@ -143,6 +146,20 @@ export interface GodDeps {
    * nothing rather than by branching.
    */
   readonly invitableSpecies?: ReadonlySet<number>;
+  /**
+   * The roster **as it stands this tick**, or absent.
+   *
+   * Present, it supersedes {@link invitableSpecies} and is asked once per world
+   * tick, before the actions resolve. It exists because the roster stopped being
+   * a fact about the multiverse and became a fact about *who is reachable now*:
+   * the author's rule of 2026-10-08 is that a second species may arrive only
+   * through a portal from a universe that actually holds it, and the universes
+   * behind a lobby's portal seats gain and lose species while this one runs.
+   *
+   * Absent — every headless build, every test world — reads the static field
+   * exactly as before, so no committed baseline takes a different branch.
+   */
+  readonly invitableSpeciesNow?: () => ReadonlySet<number>;
   /** The species table, for the traits an arriving scholar is built from. */
   readonly speciesOf?: (speciesId: number) => SpeciesRecord | undefined;
   /**
@@ -201,6 +218,28 @@ export interface GodTickReport {
   readonly ascensionPath: number;
   readonly terminalReason: number;
   /**
+   * The three stagnation clocks after this tick, and which one ended the run.
+   *
+   * `terminalReason` says *stagnation* and nothing about why, and the three
+   * rules are different stories: the last mage died, nobody worshipped for
+   * twenty years, or nothing new was learnt for forty while worship sat below
+   * the health floor and below its own peak. A player who loses a universe is
+   * owed the one that fired and the numbers it compared. Report-only, like
+   * `ascensionProgress`: nothing hashes it and no rule reads it back.
+   */
+  readonly stagnation: {
+    /** The clock that reached its window this tick, or `none`. */
+    readonly rule: StagnationRule;
+    readonly magelessTicks: number;
+    readonly lowWorshipTicks: number;
+    readonly stasisTicks: number;
+    /** The worship each floor was compared against, fp. */
+    readonly worship: Fixed;
+    readonly worshipTier: number;
+    /** The god record's peak tier, which the stasis clock requires falling below. */
+    readonly peakWorshipTier: number;
+  };
+  /**
    * What each ascension conjunct read this tick.
    *
    * Added because both paths now gate on quantities the god's play produces, and
@@ -217,7 +256,63 @@ export interface GodTickReport {
     readonly cellsKnown: number;
     /** Universities at full `buildProgress`; only the god's funding creates one. */
     readonly completedUniversities: number;
+    /**
+     * Path B's counter: consecutive passing era boundaries, as the god record
+     * holds it after this tick. Reported so a probe can tell *which* path is
+     * closed without reading state — the four quantities above say how close
+     * Path A is and nothing at all about Path B's run.
+     */
+    readonly goodEraRun: number;
+    /**
+     * `libraryDependence` right now, fp — the Path B conjunct the four counts
+     * above cannot show. Computed on every tick for the report only; the era
+     * boundary computes its own at the boundary, and nothing reads this one.
+     */
+    readonly dependence: Fixed;
+    /** Nodes lost so far in the era now running — the last Path B conjunct. */
+    readonly eraNodesLost: number;
+    /**
+     * How many nodes this era may lose and still pass — `lossAllowance` over
+     * `nodesKnown` right now. Published so a page states the bar the rule will
+     * apply rather than re-deriving the floor-or-fraction arithmetic itself.
+     */
+    readonly eraLossAllowance: number;
+    /**
+     * Path A, per permitted cell: the cell's deepest authored node, how many
+     * *living* mages hold it in mind or palace, and how many instances of it
+     * exist anywhere. `masteredCells` is the count of rows with `holders >= 1`
+     * and `copies >= ascension-summit-copies`; these rows are why it is that
+     * number. Ascending by cell id.
+     */
+    readonly summits: readonly SummitReading[];
+    /**
+     * Every node with at least one live instance, ascending — the set
+     * `nodesKnown` counts. Already computed for the era boundary; carried so a
+     * client can name the node that was lost or rediscovered rather than only
+     * see a per-cell count move (which a loss and a gain in one cell hide).
+     */
+    readonly knownNodes: readonly number[];
   };
+  /**
+   * Why "grant founding knowledge" is or is not available, as the two facts the
+   * mask conjoins: founding grants left in the budget (`Infinity` when the
+   * universe carries no `grant-budget` row), and how many root nodes — no
+   * prerequisites — in permitted cells have no instance anywhere. Report-only.
+   */
+  readonly founding: {
+    readonly grantsRemaining: number;
+    readonly unknownRoots: number;
+  };
+}
+
+/** One permitted cell's summit, as `GodTickReport.ascensionProgress.summits` lists it. */
+export interface SummitReading {
+  readonly cellId: number;
+  readonly nodeId: number;
+  /** Living mages holding the node in mind or palace. */
+  readonly holders: number;
+  /** Live instances of the node anywhere in the universe. */
+  readonly copies: number;
 }
 
 /** The pair of systems, plus the last tick's report. Built once per run. */
@@ -325,7 +420,8 @@ function interventionSystem(
         knowledge: deps.knowledgeFor(ctx.state),
         edictBudgetMax: EDICT_BUDGET_MAX,
         portalNodes: deps.portalNodes,
-        invitableSpecies: deps.invitableSpecies ?? EMPTY_SPECIES_ROSTER,
+        invitableSpecies:
+          deps.invitableSpeciesNow?.() ?? deps.invitableSpecies ?? EMPTY_SPECIES_ROSTER,
         speciesOf: deps.speciesOf ?? (() => undefined),
         rng: ctx.rng,
         territoryKinds: deps.territoryKinds ?? [],
@@ -526,11 +622,20 @@ function outcomeSystem(
 
       // ---- 8. Stagnation, and the terminal write ------------------------------
       const livingMages = countLiving(state);
+      // Read once here and reused for the ledger below: what the god's
+      // interventions spent this tick. Any paid action is an act on the world,
+      // and an act resets the quiet clock (`stepStagnation`).
+      const interventions = interventionsFor(ctx.tick);
+      let godActed = false;
+      for (const amount of Object.values(interventions.spentByAction)) {
+        if (amount > 0) godActed = true;
+      }
       const stagnation = stepStagnation(
         god,
         {
           livingMages,
           worship,
+          worshipTier,
           // "A node newly entered the universe" is read as either count rising:
           // ever-known catches a genuinely new node, existing catches a
           // rediscovery or a re-taught one. The case both miss is a loss and a
@@ -539,6 +644,7 @@ function outcomeSystem(
           // stasis trigger is conjunctive with the worship health floor, so a
           // universe healthy enough to be doing both is never terminated by it.
           nodeEntered: everKnown > god.lastEverKnown || known.length > god.lastExisting,
+          godActed,
         },
         constants,
       );
@@ -586,7 +692,6 @@ function outcomeSystem(
 
       writeGodState(state, universe, god);
 
-      const interventions = interventionsFor(ctx.tick);
       let spentThisTick = 0;
       for (const amount of Object.values(interventions.spentByAction)) spentThisTick += amount;
 
@@ -630,11 +735,30 @@ function outcomeSystem(
         interventions,
         ascensionPath: path,
         terminalReason,
+        stagnation: {
+          rule: stagnationRule(stagnation, constants),
+          magelessTicks: stagnation.magelessTicks,
+          lowWorshipTicks: stagnation.lowWorshipTicks,
+          stasisTicks: stagnation.stasisTicks,
+          worship,
+          worshipTier,
+          peakWorshipTier: god.peakWorshipTier,
+        },
         ascensionProgress: {
           masteredCells: masteredCellCount(apotheosisFacts, constants.ascensionSummitCopies),
           nodesKnown: known.length,
           cellsKnown: knownCells.size,
           completedUniversities: sources.completedUniversities,
+          goodEraRun: god.goodEraRun,
+          dependence: libraryDependence(known.length, knowledge.singleInstanceNodes().length),
+          eraNodesLost: god.eraNodesLost,
+          eraLossAllowance: lossAllowance(known.length, constants),
+          summits: summitReadings(state, apotheosisFacts),
+          knownNodes: [...known].sort((a, b) => a - b),
+        },
+        founding: {
+          grantsRemaining: foundingGrantsRemaining(state, universe),
+          unknownRoots: unknownPermittedRoots(deps, apotheosisFacts),
         },
       });
     },
@@ -725,6 +849,56 @@ function yieldSources(knowledge: KnowledgeSubsystem, deps: GodDeps): Fixed[] {
     if (knowledge.instanceCount(nodeId) > 0) found.push(...magnitudes);
   }
   return found;
+}
+
+/**
+ * Path A's per-cell readings, for the report only. One walk of the instances,
+ * counting distinct living holders of the summit nodes and nothing else; no
+ * rule reads the result.
+ */
+function summitReadings(
+  state: SimState,
+  facts: { readonly deepest: DeepestByCell; readonly permitsCell: (cellId: number) => boolean; readonly instanceCount: (nodeId: number) => number },
+): SummitReading[] {
+  const summitCell = new Map<number, number>();
+  for (const [cellId, nodeId] of facts.deepest) {
+    if (facts.permitsCell(cellId)) summitCell.set(nodeId, cellId);
+  }
+  const holders = new Map<number, Set<number>>();
+  const mageStore = componentOf(state, MAGE);
+  for (const { row } of collectRecords(state, KNOWLEDGE_INSTANCE)) {
+    if (!summitCell.has(row.nodeId)) continue;
+    if (row.locationKind !== LOCATION_KIND.mind && row.locationKind !== LOCATION_KIND.palace) continue;
+    const mage = row.locationId as EntityHandle;
+    if (!mageStore.has(mage) || mageStore.get(mage, 'alive') === 0) continue;
+    let set = holders.get(row.nodeId);
+    if (set === undefined) {
+      set = new Set();
+      holders.set(row.nodeId, set);
+    }
+    set.add(mage);
+  }
+  const out: SummitReading[] = [];
+  for (const [nodeId, cellId] of summitCell) {
+    out.push({ cellId, nodeId, holders: holders.get(nodeId)?.size ?? 0, copies: facts.instanceCount(nodeId) });
+  }
+  return out.sort((a, b) => a.cellId - b.cellId);
+}
+
+/** Root nodes (no prerequisites) in permitted cells with no live instance. Report-only. */
+function unknownPermittedRoots(
+  deps: GodDeps,
+  facts: { readonly permitsCell: (cellId: number) => boolean; readonly instanceCount: (nodeId: number) => number },
+): number {
+  let count = 0;
+  for (let nodeId = 1; nodeId <= deps.catalog.nodeCount; nodeId += 1) {
+    const node = deps.catalog.node(nodeId);
+    if (node === undefined || node.prerequisites.length > 0) continue;
+    const cellId = deps.cells.cellOf(nodeId);
+    if (cellId <= 0 || !facts.permitsCell(cellId)) continue;
+    if (facts.instanceCount(nodeId) === 0) count += 1;
+  }
+  return count;
 }
 
 function nodesHeldByLivingMages(state: SimState): ReadonlySet<number> {

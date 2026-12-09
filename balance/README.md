@@ -288,26 +288,86 @@ proportional change in that metric the gate would report as `regressed`. Anythin
 
 | metric | 5-year gate | 20-year gate | 20-year agency gate | 200-year gate |
 |---|---|---|---|---|
-| `referenceGrimoires` | 4.1 % | 7.7 % | 15.5 % | 16.4 % |
-| `referenceKnowledgeInstances` | 2.0 % | 4.2 % | 8.0 % | 30.5 % |
-| `referenceLibraryDepth` | 17.3 % | 17.0 % | 22.1 % | 24.4 % |
-| `referenceLivingMages` | 0.5 % | 1.5 % | 2.6 % | 10.0 % |
-| `referenceNodesGained` | 0.8 % | 2.5 % | 2.7 % | 9.3 % |
-| `referenceNodesGainedFinalQuarter` | — | 7.2 % | 12.2 % | 142.2 % |
-| `referenceNodesKnown` | 0.7 % | 2.4 % | 2.6 % | 9.2 % |
-| `referencePeakPopulation` | 0.0 % | 10.1 % | 0.9 % | 13.3 % |
-| `referencePopulation` | 1.0 % | 1.9 % | 3.4 % | 18.4 % |
-| `referencePopulationChange` | 4.3 % | 9.4 % | 15.0 % | 18.5 % |
+| `referenceGrimoires` | 4.3 % | 7.7 % | 17.3 % | 17.7 % |
+| `referenceKnowledgeInstances` | 2.4 % | 4.9 % | 10.4 % | 38.4 % |
+| `referenceLibraryDepth` | 17.1 % | 16.1 % | 20.3 % | 34.0 % |
+| `referenceLivingMages` | 1.5 % | 2.5 % | 3.7 % | 16.0 % |
+| `referenceNodesGained` | 0.9 % | 2.7 % | 4.1 % | 13.1 % |
+| `referenceNodesGainedFinalQuarter` | — | 9.3 % | 18.1 % | 342.8 % |
+| `referenceNodesKnown` | 0.9 % | 2.6 % | 4.0 % | 12.9 % |
+| `referencePeakPopulation` | 0.0 % | 16.2 % | 7.5 % | 43.0 % |
+| `referencePopulation` | 1.0 % | 2.0 % | 3.7 % | 13.9 % |
+| `referencePopulationChange` | 4.3 % | 9.4 % | 15.9 % | 14.0 % |
 | runs | 200 | 200 | 64 | 64 |
 | plays a god verb | no | no | **yes** | **yes** |
 | wall clock, 4 workers | 4 s | 27 s | **10 s** | **830–1154 s** |
 
 
-**Re-measured 2026-09-06** against all four baselines re-recorded after the material-economy change
-and the 154-branch integration (PR #218). The 200-year column moved substantially because the
-ascension baseline was re-recorded for the first time since the economy was wired.
+**Re-measured 2026-10-09 on `raid-loot-followup`, over `fd8a02f0`.** All four gates were
+regenerated: a stand-in rival's library now holds its curriculum, and a stolen or witnessed node
+arrives at the research-default mastery instead of zero, so it survives decay. The 5-year, 20-year
+and agency gates moved at most 3.1 SE. **On the 200-year gate the change is mostly spread, not
+level.** `referencePeakPopulation@portal-rush` reads +178 SE against its *old* standard error of 73,
+which was implausibly tight; against the new one (7 667) it is +1.7 SE. The sweep-level
+peak-population tolerance widened from 11.3 % to 43.0 % of the value. `@passive-control` is +22 SE
+old / +2.0 SE new. The one large level move is `@archivist` (15 744 → 49 542; +19 SE old, +7.2 SE
+new). It is exposure, exactly — with exposure written at 0 the gate's eight archivist runs reproduce
+the old baseline to the unit (peak 15 744, mean final population 9 385) — but **not** a growth
+effect. Archivist ascends around tick 1 201 in most runs; with exposure kept, two of the eight seeds
+stop ascending and run on to the 2 400 cap, where population compounds (44 198 and 49 542, against
+15 744 and 3 740 when they ascended). On the same seed the per-tick trajectory barely moves
+(universities 5, 8, 9, 14, 22, 35, 59, 104 at 200-tick marks, against 5, 8, 9, 13, 21, 35, 55, 95).
+Inbound raids: defender win rate 60 % against 52 %, nodes lost entirely 62 against 144 (exposed
+nodes keep existing), casualties 114 both, no books burned. On an independent 16-run archivist sweep
+the arms are close (peak 58 225 against 55 208; ascension 14 and 13 of 16), and `capitalSnowball`
+does not move (0.229 against 0.224 at tick 1 200). Why those two seeds stop ascending is not
+established. Ascension arm
+lines: median MDE 43.4 %, 67 of 80 below 100 %, fifteen blind (`BLIND_ARM_LINES`).
+**`referenceNodesGainedFinalQuarter` is blind again at sweep level (342.8 %).** The paragraph below
+is kept as history.
 
-**`referenceNodesGainedFinalQuarter` at 142.2 % on the 200-year gate is blind.** The metric can
+**Re-measured 2026-10-09 on `raid-tuning`, after the raider-drill fix.** All four gates were
+regenerated: a raider's practice is now her raid kit, drilled past the activation threshold, an
+unready raider stops researching, and action 10 offers portal holders' raider slot first. The 5-year
+and 20-year gates moved no metric. Agency arm lines: largest move
+`referenceNodesGainedFinalQuarter@archivist` −7.2 SE. Ascension arm lines: median MDE 46.0 %, 69
+of 80 below 100 %, twelve blind (`BLIND_ARM_LINES`). **`referenceNodesGainedFinalQuarter` on the
+200-year gate is no longer blind at sweep level (144.9 % → 77.7 %).** The paragraph below is kept as
+history.
+
+**Re-measured 2026-10-08 on `raid-tuning`, over S4.** All four gates were regenerated, because
+every gated run is raided by stand-ins and those raids now kill and burn libraries (the raid-tuning
+PR: casting affordable, hit points and bolts on one scale, stand-ins re-armed). Living mages moved
+−14.5 SE at 5 years and −13.0 SE at 20. Agency arm lines: median MDE 18.3 %, **80 of 80** below
+100 %. Ascension arm lines: median 48.0 %, 68 of 80 below 100 % counting the saturated line;
+thirteen are blind (`BLIND_ARM_LINES`). **`referenceNodesGainedFinalQuarter` on the 200-year gate is
+blind again at sweep level (144.9 %):** a raided universe's final quarter can *lose* nodes, which
+pulls the mean toward zero. The fix the paragraphs below name — more replicates — still stands. The
+S4 paragraph is kept as history.
+
+**Re-measured 2026-10-08 on `sim-playability` (S4).** The 5-year and 20-year gates were re-sealed
+(provenance only; the content moved for `rl-open-the-portal`, `change-tradition` and the new
+`stagnation-neglect-ticks`), so their columns are unchanged. The 20-year agency gate and the 200-year
+gate were regenerated, because feeding the populace (`laborObligation`) moved population and
+knowledge on purpose. Agency arm lines have a median MDE of 15.6 %, **80 of 80** below 100 %.
+Ascension arm lines have a median of 30.6 %, **69 of 80** below 100 % by the ratio and 68 once the
+saturated line is counted; twelve lines are blind (`BLIND_ARM_LINES` names them). One of the twelve
+is blind for a reason the ratio cannot show: **`referenceGrimoires@portal-rush` reads exactly 4096,
+the observation's `grimoireCount` clamp, with a standard error and tolerance of zero.** Every run
+saturated, so the line is a floor and not a measurement, and `gate-power.test.ts` now counts a line
+at its clamp as blind. `referenceGrimoires@passive-control` (4080.6) is mostly saturated too.
+Reading the count from state instead of the clamped observation would be a census change and is a
+follow-up. `referenceNodesGainedFinalQuarter` on the 200-year gate is **no longer blind** at sweep
+level (100.7 % → 74.9 %): a fed universe keeps learning in its last quarter instead of coasting. The
+paragraphs below describe the 2026-09-23 measurement and are kept as history.
+
+**Re-measured 2026-09-23** against all four baselines re-recorded for [MUL-117](/MUL/issues/MUL-117)
+after the `0.3.0 → 0.9.0` build and content-revision move (content `6f7b87f5 → cb4c1a3e`). The
+5-year gate was provenance-only (re-sealed: every metric still within tolerance); the 20-year and
+20-year-agency gates had genuinely moved under the wiring campaign and were regenerated, which is
+what moved the 20-year and 20-year-agency columns. The 200-year column is unchanged.
+
+**`referenceNodesGainedFinalQuarter` at 100.7 % on the 200-year gate is blind.** The metric can
 more than double without the gate noticing. This happened because at 2400 ticks the strategies that
 peak early and coast produce a final quarter that is almost entirely noise, and the spread across
 seeds exceeds the mean. The metric is still collected — it is the only instrument that can tell
@@ -320,9 +380,16 @@ where their power actually lives; the column above is a summary of a mean taken 
 strategies that do very different things, and both figures below count **measured, nonzero** arm
 lines only — a line at zero has no proportional effect to be minimum-detectable about, which is the
 same reason the table above prints an em dash rather than `Infinity`. Agency arm lines: median MDE
-14.0 %, **77 of 80** below 100 %. Ascension arm lines: median 13.8 %, 67 of 77 below 100 % (the
-denominator moved from 80 to 77 when the convention was written down here, not when any file
-changed).
+15.7 %, **80 of 80** below 100 % (the agency gate went fully sharp under the 0.9.0 re-record —
+`denial-warden`'s knowledge lines finally moved clear of zero). Ascension arm lines: median 33.7 %,
+67 of 80 below 100 % — thirteen lines are blind, and they are named in
+`packages/mc-harness/test/unit/gate-power.test.ts` (`BLIND_ARM_LINES`) rather than glossed here.
+The MUL-117 re-record moved that set from nine to thirteen: the final-quarter block gained
+`referenceNodesGainedFinalQuarter@portal-rush`, and the population arms of `uniform-random-legal`
+and `worship-maximizer` (both dominated by one early boom, so a 3-SE tolerance is a large multiple
+of their mean) replaced the single `referencePeakPopulation@uniform-random-legal` line that had
+been blind under the 0.9.0-era economy. Tolerance is unchanged (k = 3); the arms moved under a
+fixed instrument.
 
 The agency gate's two blind lines closed at `w107`, and it is worth being precise about why. They
 were `referenceNodesGained@denial-warden` and `referenceNodesKnown@denial-warden`, both means so
@@ -338,6 +405,12 @@ to zero that three standard errors exceed it. MDE is now 114 % and 289 % on thos
 instrument did not change; the arm moved under it, twice, in opposite directions.** That is the
 argument for keeping the list rather than a threshold: a line this close to zero will cross 100 %
 in either direction on a re-roll, and the crossing has to arrive with a rationale each time.
+
+**And they closed again at the MUL-117 re-record (2026-09-23).** Re-recording
+`balance-gate-agency-v1` against the 0.9.0 build moved `denial-warden`'s knowledge lines back clear
+of zero, so the agency gate is now sharp on all 80 arm lines — `BLIND_ARM_LINES` for the agency
+baseline is empty again. The same arm, the same instrument, a third crossing in the opposite
+direction: the re-roll, not the gate, is what moves these lines.
 
 **And a third opened at `anti-requisites` (PR #161) — this one a mechanic, not a re-roll.**
 The shipped exclusion pair (`creo-ignem` ⊥ `creo-umbra`, `destructive`) cut
