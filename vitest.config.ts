@@ -65,6 +65,9 @@ export default defineConfig({
       // all — they speak the wire to a socket, which is the boundary the
       // package exists to be.
       '@mm/server': packageSrc('server'),
+      // The engagement resolver's transport. Its own tests import it by name;
+      // the process its cross-process test spawns loads dist/, like the server's.
+      '@mm/resolver': packageSrc('resolver'),
     },
   },
   test: {
