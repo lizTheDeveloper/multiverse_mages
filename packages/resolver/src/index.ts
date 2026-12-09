@@ -110,7 +110,8 @@ function engagements(
     if (refused) return;
     let text: string;
     try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
+      // ignoreBOM keeps a leading U+FEFF in the text, so JSON.parse refuses it: a body that is not JSON is a 400.
+      text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks));
     } catch {
       return send(response, 400, canonicalJson({ error: 'body is not UTF-8', field: '$' }));
     }
