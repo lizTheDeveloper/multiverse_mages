@@ -1,0 +1,357 @@
+{
+  "id": "mvee-to-mages/1",
+  "from": "mvee",
+  "to": "mages",
+  "gloss": "MVEE's combat vocabulary in Mages terms, for the engagement resolver (contract mages.engagement/1). Each MVEE paradigm becomes the grid cells that do what it does: the technique is the verb (creo makes, intellego perceives, muto changes, perdo destroys, rego commands) and the form is the object. A host's enabled paradigms become its ruleset's enabled cells; an attacker mage of paradigm P holds the nodes of P's cells up to a tier set by her strength. Soldiers and warships become detachments whose hit points and damage are their strength times a declared ratio. Every magnitude is untuned. What survives: paradigm legality, unit counts, relative strength. What does not: names, equipment, morale, ship subsystems.",
+  "foreignMagic": "forbidden",
+  "paradigms": {
+    "academic": {
+      "cells": [
+        "intellego-vim",
+        "creo-vim",
+        "rego-vim"
+      ],
+      "gloss": "Scholarly magic of magic itself: study, make and govern vis."
+    },
+    "pact": {
+      "cells": [
+        "rego-fatum",
+        "intellego-umbra",
+        "rego-umbra"
+      ],
+      "gloss": "Bargains with spirits: binding what is owed and commanding the shades it is owed to."
+    },
+    "names": {
+      "cells": [
+        "intellego-nomen",
+        "rego-nomen",
+        "muto-nomen"
+      ],
+      "gloss": "True names: learn them, command by them, change them."
+    },
+    "breath": {
+      "cells": [
+        "creo-auram",
+        "rego-auram",
+        "rego-corpus"
+      ],
+      "gloss": "Breath as power: making and steering air, mastering the body that breathes it."
+    },
+    "divine": {
+      "cells": [
+        "creo-corpus",
+        "intellego-fatum",
+        "perdo-umbra"
+      ],
+      "gloss": "Granted power: healing, revelation of what is ordained, banishing the dead."
+    },
+    "blood": {
+      "cells": [
+        "perdo-corpus",
+        "rego-corpus",
+        "muto-corpus"
+      ],
+      "gloss": "Blood magic works on bodies: harming, ruling and reshaping them."
+    },
+    "emotional": {
+      "cells": [
+        "rego-mentem",
+        "creo-mentem",
+        "muto-mentem"
+      ],
+      "gloss": "Feeling as force: stirring, kindling and turning minds."
+    },
+    "tethermancy": {
+      "cells": [
+        "rego-limen",
+        "intellego-limen",
+        "rego-terram"
+      ],
+      "gloss": "Binding things to places: holding thresholds and anchoring earth."
+    },
+    "debt": {
+      "cells": [
+        "rego-fatum",
+        "perdo-fatum"
+      ],
+      "gloss": "Obligation as law: enforcing what is owed and cancelling it."
+    },
+    "bureaucratic": {
+      "cells": [
+        "rego-nomen",
+        "creo-nomen",
+        "intellego-nomen"
+      ],
+      "gloss": "Records as reality: titles issued, read and enforced."
+    },
+    "luck": {
+      "cells": [
+        "muto-fatum",
+        "intellego-fatum"
+      ],
+      "gloss": "Bending and reading fortune."
+    },
+    "threshold": {
+      "cells": [
+        "rego-limen",
+        "creo-limen",
+        "perdo-limen"
+      ],
+      "gloss": "Doors and boundaries: holding, opening and breaking them."
+    },
+    "belief": {
+      "cells": [
+        "creo-mentem",
+        "creo-imaginem",
+        "rego-mentem"
+      ],
+      "gloss": "What is believed is made: conviction and the images it sees."
+    },
+    "consumption": {
+      "cells": [
+        "perdo-vim",
+        "perdo-corpus",
+        "muto-vim"
+      ],
+      "gloss": "Power by devouring: unmaking magic and flesh, converting what was eaten."
+    },
+    "silence": {
+      "cells": [
+        "perdo-imaginem",
+        "perdo-auram",
+        "intellego-umbra"
+      ],
+      "gloss": "Absence as craft: unmaking sound and sight, hearing the dead."
+    },
+    "paradox": {
+      "cells": [
+        "muto-fatum",
+        "muto-vim",
+        "muto-limen"
+      ],
+      "gloss": "Contradiction held open: transmuting fate, magic and boundary."
+    },
+    "echo": {
+      "cells": [
+        "creo-imaginem",
+        "intellego-imaginem",
+        "intellego-auram"
+      ],
+      "gloss": "Repetition: copies of image and sound, read back from the air."
+    },
+    "game": {
+      "cells": [
+        "rego-fatum",
+        "intellego-mentem",
+        "muto-fatum"
+      ],
+      "gloss": "Rules and wagers: governing outcomes and reading opponents."
+    },
+    "craft": {
+      "cells": [
+        "creo-terram",
+        "muto-terram",
+        "muto-herbam"
+      ],
+      "gloss": "Making by hand: stone, metal and wood shaped by skill."
+    },
+    "commerce": {
+      "cells": [
+        "muto-vim",
+        "intellego-nomen",
+        "rego-fatum"
+      ],
+      "gloss": "Exchange: value converted, accounts read, bargains held to."
+    },
+    "lunar": {
+      "cells": [
+        "rego-aquam",
+        "intellego-umbra",
+        "creo-umbra"
+      ],
+      "gloss": "The moon's work: tides, night and what walks in it."
+    },
+    "seasonal": {
+      "cells": [
+        "creo-herbam",
+        "rego-auram",
+        "muto-herbam"
+      ],
+      "gloss": "The turning year: growth, weather and change in green things."
+    },
+    "age": {
+      "cells": [
+        "muto-corpus",
+        "perdo-corpus",
+        "intellego-fatum"
+      ],
+      "gloss": "Time in the body: ageing, withering, and reading the span allotted."
+    },
+    "spirit_accord": {
+      "cells": [
+        "rego-umbra",
+        "intellego-umbra",
+        "rego-animal"
+      ],
+      "gloss": "Agreements with spirits and beasts: commanding and hearing them."
+    },
+    "ferromancy": {
+      "cells": [
+        "rego-terram",
+        "muto-terram",
+        "perdo-terram"
+      ],
+      "gloss": "Metal magic: moving, reshaping and breaking iron and stone."
+    },
+    "dream": {
+      "cells": [
+        "intellego-mentem",
+        "muto-imaginem",
+        "creo-imaginem"
+      ],
+      "gloss": "Dreams: reading sleeping minds and shaping the images in them."
+    },
+    "song": {
+      "cells": [
+        "creo-auram",
+        "rego-mentem",
+        "rego-animal"
+      ],
+      "gloss": "Music: sound made, minds and beasts moved by it."
+    },
+    "rune": {
+      "cells": [
+        "creo-vim",
+        "rego-vim",
+        "creo-nomen"
+      ],
+      "gloss": "Written power: inscribed vis and names that hold it."
+    },
+    "animus": {
+      "cells": [
+        "creo-animal",
+        "rego-animal",
+        "muto-animal"
+      ],
+      "gloss": "The animal soul: calling, commanding and becoming beasts."
+    },
+    "dimensional_powers": {
+      "cells": [
+        "rego-limen",
+        "muto-limen",
+        "perdo-limen"
+      ],
+      "gloss": "Power over the folds of space: holding, bending and tearing passages."
+    },
+    "dimension": {
+      "cells": [
+        "muto-limen",
+        "intellego-limen",
+        "creo-limen"
+      ],
+      "gloss": "Travel between places: sensing, shaping and opening ways."
+    },
+    "escalation": {
+      "cells": [
+        "creo-ignem",
+        "perdo-ignem",
+        "muto-vim"
+      ],
+      "gloss": "Power that feeds on itself: fire raised and unleashed, vis amplified."
+    },
+    "corruption_crown": {
+      "cells": [
+        "perdo-mentem",
+        "rego-mentem",
+        "perdo-vim"
+      ],
+      "gloss": "Dominion by corruption: ruining minds, ruling them, poisoning magic."
+    },
+    "talent": {
+      "cells": [
+        "creo-vim",
+        "muto-corpus"
+      ],
+      "gloss": "Innate gift: raw vis and the body it changes."
+    },
+    "narrative": {
+      "cells": [
+        "rego-fatum",
+        "creo-fatum",
+        "creo-imaginem"
+      ],
+      "gloss": "Story as law: fate written and its images made real."
+    },
+    "pun": {
+      "cells": [
+        "muto-nomen",
+        "muto-imaginem"
+      ],
+      "gloss": "Wordplay: a name turned, and what it shows turned with it."
+    },
+    "wild": {
+      "cells": [
+        "muto-vim",
+        "creo-herbam",
+        "rego-animal",
+        "creo-ignem"
+      ],
+      "gloss": "Untamed magic: surging vis, growth, beasts and fire."
+    }
+  },
+  "species": {
+    "map": {
+      "human": "human",
+      "elf": "elf",
+      "alfar": "elf",
+      "dwarf": "dwarf",
+      "orc": "orc",
+      "gnome": "gnome",
+      "dragon": "draconic",
+      "draconic": "draconic"
+    },
+    "unknown": {
+      "policy": "as",
+      "species": "human"
+    }
+  },
+  "kinds": {
+    "mage": {
+      "source": "mage",
+      "strengthPerTier": 10,
+      "gloss": "A magic user. Holds the nodes of her paradigm's cells up to tier 1 + strength / 10, at full mastery; her hit points are the engine's own (species and depth)."
+    },
+    "soldier": {
+      "source": "detachment",
+      "unitsPerDetachment": 25,
+      "health": {
+        "numerator": 12,
+        "denominator": 1
+      },
+      "damage": {
+        "numerator": 3,
+        "denominator": 4
+      },
+      "gloss": "Infantry. Twenty-five to a detachment; at strength 10 a full detachment carries about the engine's authored detachment hit points (3072) and damage (192)."
+    },
+    "warship:*": {
+      "source": "detachment",
+      "unitsPerDetachment": 1,
+      "health": {
+        "numerator": 128,
+        "denominator": 1
+      },
+      "damage": {
+        "numerator": 8,
+        "denominator": 1
+      },
+      "gloss": "Any MVEE warship class. One ship to a detachment, heavier per point of strength than infantry; ship subsystems do not survive translation."
+    }
+  },
+  "limits": {
+    "maxDetachmentHealth": 268435456,
+    "maxDetachmentDamage": 16777216,
+    "maxTier": 7
+  },
+  "tuningStatus": "untuned"
+}

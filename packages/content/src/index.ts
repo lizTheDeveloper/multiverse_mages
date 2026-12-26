@@ -133,3 +133,25 @@ export {
   characterFor,
   isStale,
 } from './character.js';
+
+export type {
+  DetachmentKind,
+  ForeignMagicPolicy,
+  MageKind,
+  TranslatedKind,
+  TranslatedParadigm,
+  TranslationFile,
+  TranslationRatio,
+  TranslationRecord,
+  TranslationValidationResult,
+  UnknownSpeciesPolicy,
+} from './translation.js';
+export {
+  TRANSLATION_FILES,
+  loadTranslation,
+  shippedTranslationDirectory,
+  shippedTranslationSchemaDirectory,
+  translatedKindOf,
+  translationSchema,
+  validateTranslation,
+} from './translation.js';

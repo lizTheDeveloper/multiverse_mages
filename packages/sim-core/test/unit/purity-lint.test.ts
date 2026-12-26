@@ -476,6 +476,7 @@ describe('every package under packages/ is on one side of the float ban', () => 
     'gym-bridge',
     'lobby',
     'mc-harness',
+    'resolver',
     'scenario',
     'server',
     'universe-host',

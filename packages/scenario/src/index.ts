@@ -271,3 +271,38 @@ export {
   summarisePeerRaids,
   surveyPeerArm,
 } from './peer-raid-survey.js';
+
+export type {
+  EngagementCasualty,
+  EngagementForce,
+  EngagementRefusal,
+  EngagementRequest,
+  EngagementResponse,
+  EngagementSide,
+  EngagementSideName,
+  EngagementUntranslated,
+  ParsedEngagement,
+} from './engagement-contract.js';
+export {
+  ENGAGEMENT_BODY_LIMIT,
+  ENGAGEMENT_CONTRACT,
+  ENGAGEMENT_LIMITS,
+  canonicalJson,
+  derivedSeed,
+  engagementInputHash,
+  parseEngagementRequest,
+  sealEngagementResponse,
+  sha256Hex,
+} from './engagement-contract.js';
+export type {
+  EngagementDiagnostics,
+  EngagementEnvironment,
+  EngagementReply,
+  EngagementResult,
+} from './engagement.js';
+export {
+  TRANSLATION_NAMESPACE,
+  engagementEnvironment,
+  handleEngagement,
+  resolveEngagement,
+} from './engagement.js';

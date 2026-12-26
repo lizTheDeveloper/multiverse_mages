@@ -29,6 +29,7 @@ COPY packages/gym-bridge/package.json packages/gym-bridge/
 COPY packages/lobby/package.json packages/lobby/
 COPY packages/mc-harness/package.json packages/mc-harness/
 COPY packages/primitives/package.json packages/primitives/
+COPY packages/resolver/package.json packages/resolver/
 COPY packages/rules-magic/package.json packages/rules-magic/
 COPY packages/rules-raid/package.json packages/rules-raid/
 COPY packages/rules-world/package.json packages/rules-world/

@@ -1,0 +1,31 @@
+{
+  "name": "@mm/resolver",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The engagement resolver service: POST /v1/engagements (contract mages.engagement/1) answers another game's battle with a rules-raid outcome. A leaf above scenario.",
+  "license": "AGPL-3.0-or-later",
+  "author": "Ann Kelner",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "engines": {
+    "node": ">=22.0.0 <23"
+  },
+  "//": "One edge, to @mm/scenario, which owns the contract, the translation's use and the raid it builds. This package is only the transport: Node's own http module, no third-party dependency, so the AGPL source offer a caller receives describes everything that answered it. Nothing in this workspace imports it.",
+  "dependencies": {
+    "@mm/scenario": "*"
+  },
+  "scripts": {
+    "build": "tsc --build"
+  }
+}

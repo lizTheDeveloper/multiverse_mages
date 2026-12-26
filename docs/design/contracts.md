@@ -1448,6 +1448,7 @@ packages/
   client-electron renderer. Reads snapshots. Computes no rules.           → agent-api (read path only)
   server          authoritative lockstep, Hetzner deployment.             → agent-api
   gym-bridge      JSON-over-stdio RL wrapper.                             → agent-api
+  resolver        engagement resolver service, mages.engagement/1.        → scenario; a leaf
 ```
 
 **`state` is a deviation from this list as originally drawn, added during `core-contracts`.**
@@ -1533,6 +1534,20 @@ expects `{executor, registries, provenance, workerUrl}`. This package is where t
 lives, so that the most consequential code in a balance run — *what a universe is at tick zero* —
 is typechecked, linted, boundary-checked and tested, rather than living in a loose `.mjs` outside
 the workspace.
+
+**`resolver` is the fifth deviation, added during `engagement-resolver` (2026-12-09).** Another
+game sends a battle in its own vocabulary to `POST /v1/engagements` and gets back a `rules-raid`
+outcome (contract `mages.engagement/1`). The work — validating the request, applying the
+translation, building two participant worlds, opening the portal, mapping the outcome — is
+`scenario`'s, because it is the one package allowed to load content and build a world, and it lives
+there (`engagement-contract.ts`, `engagement.ts`). What is left is a socket, and a socket does not
+belong in the composition root any more than in `server`, whose one edge is to `agent-api` and
+which never builds a world. So the transport gets a package of its own with **one edge, to
+`scenario`**, beside `universe-host` and `lobby`, which already import `scenario` to create
+universes. It is a **leaf**, and the dependency-graph test asserts that by name: a transport other
+packages imported would make the wire format a constraint on them. It declares no third-party
+runtime dependency — Node's `http` is the whole of it — so the AGPL source offer it serves at
+`/v1/source` describes everything that answered.
 
 **Enforced rules:**
 
