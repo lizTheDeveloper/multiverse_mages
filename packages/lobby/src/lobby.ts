@@ -652,19 +652,24 @@ export class Lobby {
   }
 
   private async serveStatic(urlPath: string, res: ServerResponse): Promise<void> {
-    const root = path.resolve(this.uiRoot, '..');
+    // Only `ui/` is public. The page loads nothing outside it; the rest of the
+    // checkout (source, notes, deploy files) is never read for a request.
     let decoded: string;
     try {
-      decoded = decodeURIComponent(urlPath).replace(/\0/g, '');
+      decoded = decodeURIComponent(urlPath);
     } catch {
       text(res, 400, 'bad path');
       return;
     }
-    let filePath = path.resolve(root, '.' + path.posix.normalize(decoded));
-    if (filePath !== root && !filePath.startsWith(root + path.sep)) {
-      text(res, 403, 'forbidden');
+    // Normalise first, so `..` (encoded or not) is judged by where it lands.
+    const segments = path.posix.normalize(decoded).split('/').slice(1);
+    if (segments[0] !== 'ui' || decoded.includes('\0') || decoded.includes('\\') ||
+        segments.some((segment) => segment.startsWith('.'))) {
+      text(res, 404, '404 not found');
       return;
     }
+    const root = path.resolve(this.uiRoot);
+    let filePath = path.resolve(root, ...segments.slice(1));
 
     // Directory → index.html
     try {
