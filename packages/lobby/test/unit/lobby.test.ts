@@ -322,6 +322,19 @@ describe('Lobby', () => {
     expect(r.headers.get('location')).toBe('/ui/app/');
   });
 
+  it('serves ui/ and nothing else in the checkout', async () => {
+    await start();
+    expect((await fetch(`${base}/ui/app/`)).status).toBe(200);
+    expect((await fetch(`${base}/ui/shared/session.js`)).status).toBe(200);
+    for (const p of [
+      '/CLAUDE.md', '/package.json', '/.personas.json', '/Dockerfile', '/deploy/play-compose.yml',
+      '/packages/lobby/src/lobby.ts', '/ui/..%2FCLAUDE.md', '/ui/%2e%2e%2fpackage.json',
+      '/ui/..%5Cpackage.json', '/ui/.hidden', '/ui/%2ehidden',
+    ]) {
+      expect((await fetch(base + p)).status, p).toBe(404);
+    }
+  });
+
   it('counts bubbles without naming who is in them, and forms one when enough universes wait', async () => {
     await start({ bubbleSize: 2 });
     expect(await getJson('/api/bubbles')).toMatchObject({ bubbles: 0, waiting: 0 });
