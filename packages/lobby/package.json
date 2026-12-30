@@ -1,6 +1,6 @@
 {
   "name": "@mm/lobby",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "description": "MMO lobby — matchmaking, universe lifecycle, static file serving. The player's entry point.",
   "license": "AGPL-3.0-or-later",
